@@ -1207,5 +1207,33 @@ const open4=openV;openV=v=>{open4(v);info.textContent='';const m=$('player').que
   show();m.addEventListener('loadedmetadata',show)};
 })();
 </script>
+<style>
+#accounts{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+#accounts button{display:flex;align-items:center;gap:10px;text-align:start;width:100%}
+#accounts .pic{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--acc) center/cover;color:var(--on);font-weight:700}
+</style>
+<script>
+/* ===== البحث عن الحسابات ===== */
+(()=>{
+Object.assign(TD,{'Accounts':['Comptes','Cuentas','Konten','Hesaplar','Account','Contas'],
+'videos':['vidéos','vídeos','Videos','video','video','vídeos'],
+'Back':['Retour','Volver','Zurück','Geri','Indietro','Voltar']});
+const box=document.createElement('div');box.id='accounts';$('grid').before(box);
+const q=$('q');
+const names=()=>[...new Set([...videos.map(v=>v.by),...Object.keys(profiles||{})])].filter(Boolean);
+const shown=n=>profiles[n]?.name||n;
+const add=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+const row=(n,f)=>{const b=add('button','',box);b.type='button';b.onclick=f;
+  const pic=add('span','',b),a=profiles[n]?.avatar;pic.className='pic';if(a)pic.style.backgroundImage=`url(${a})`;else pic.textContent=n[0].toUpperCase();
+  add('span',shown(n)+' @'+n+' · '+videos.filter(v=>v.by===n).length+' '+T('فيديو','videos'),b)};
+function list(){box.textContent='';const x=q.value.trim().toLowerCase().replace(/^@/,'');if(!x)return;
+  const found=names().filter(n=>n.toLowerCase().includes(x)||shown(n).toLowerCase().includes(x)).slice(0,10);
+  if(!found.length)return;add('h3',T('الحسابات','Accounts'),box);found.forEach(n=>row(n,()=>open(n)))}
+function open(n){box.textContent='';const back=add('button',T('رجوع','Back'),box);back.type='button';back.onclick=list;
+  row(n,()=>{});
+  videos.filter(v=>v.by===n).forEach(v=>{const b=add('button',v.t,box);b.type='button';b.onclick=()=>v.short?openShorts(v.id):openV(v)})}
+q.addEventListener('input',()=>{if(q.value.trim()&&$('grid').offsetParent===null)home();list()});
+})();
+</script>
 </body>
 </html>
