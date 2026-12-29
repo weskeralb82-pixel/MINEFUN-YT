@@ -1235,5 +1235,161 @@ function open(n){box.textContent='';const back=add('button',T('رجوع','Back')
 q.addEventListener('input',()=>{if(q.value.trim()&&$('grid').offsetParent===null)home();list()});
 })();
 </script>
+<style>
+#desc{margin:0 0 16px}#desc p{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);padding:12px 16px;border-radius:14px}
+#desc textarea{display:block;width:100%;margin-bottom:8px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.cact{display:flex;gap:6px;margin-top:4px}.cact button,.ts{padding:2px 10px;font-size:.8rem}.comment small{display:block}
+.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:.75rem;padding:1px 7px;border-radius:6px}
+</style>
+<script>
+(()=>{
+const tx=(a,e)=>cfg.lang==='ar'?a:e;
+const descs=load('yt-desc',{}),cl=load('yt-clikes',{}),pins=load('yt-pins',{}),durs=load('yt-dur',{});
+const key=(id,c)=>[id,c.u,c.x,c.g||''].join('|');
+const mk=(box,text,fn)=>{const b=el('button','',text);b.type='button';b.onclick=fn;box.append(b);return b};
+
+/* وصف الفيديو */
+const d=el('div');d.id='desc';$('like').parentNode.after(d);
+function desc(edit){d.textContent='';const t=descs[cur.id]||'',own=cur.by===me;
+ if(edit){const a=el('textarea');a.value=t;a.maxLength=600;a.rows=4;a.setAttribute('aria-label',tx('الوصف','Description'));d.append(a);
+  mk(d,tx('حفظ الوصف','Save description'),()=>{descs[cur.id]=a.value.trim();save('yt-desc',descs);desc()});a.focus();return}
+ if(t)d.append(el('p','',t));
+ if(own)mk(d,t?tx('تعديل الوصف','Edit description'):tx('إضافة وصف','Add description'),()=>desc(true))}
+const open0=openV;openV=v=>{open0(v);desc()};
+
+/* إعجاب وتثبيت وترتيب التعليقات، والوقت القابل للضغط */
+let top=false;
+const sortB=el('button');sortB.type='button';$('chead').after(sortB);
+const label=()=>sortB.textContent=top?tx('الترتيب: الأكثر إعجابًا','Sort: Top'):tx('الترتيب: الأقدم','Sort: Oldest');
+sortB.onclick=()=>{top=!top;label();social()};
+const fill0=fill;fill=(box,id,redo)=>{fill0(box,id,redo);label();
+ const list=comments[id]||[],nodes=[...box.children],owner=videos.find(v=>v.id===id)?.by;
+ const items=list.map((c,i)=>({c,n:nodes[i],k:key(id,c)})).filter(x=>x.n);
+ items.forEach(({c,n,k})=>{const body=n.querySelector('div')||n,l=cl[k]||[],bar=el('span','cact');
+  if(box.id==='comments'&&!c.g&&!c.s)body.childNodes.forEach(t=>{if(t.nodeType!==3||!/\d:\d\d/.test(t.data))return;
+   const f=document.createDocumentFragment();t.data.split(/(\d{1,3}:[0-5]\d)/).forEach((p,i)=>{if(i%2){const[m,s]=p.split(':');mk(f,p,()=>{const vid=$('player').querySelector('video');if(vid){vid.currentTime=+m*60+ +s;vid.play();scrollTo({top:0,behavior:'smooth'})}}).className='ts'}else f.append(p)});t.replaceWith(f)});
+  mk(bar,(l.includes(me)?'❤️ ':'🤍 ')+l.length,()=>{if(need())return;cl[k]=l.includes(me)?l.filter(u=>u!==me):[...l,me];save('yt-clikes',cl);redo()});
+  if(me&&me===owner)mk(bar,pins[id]===k?tx('إلغاء التثبيت','Unpin'):tx('📌 تثبيت','📌 Pin'),()=>{pins[id]=pins[id]===k?null:k;save('yt-pins',pins);redo()});
+  if(pins[id]===k)body.prepend(el('small','mut',tx('📌 مثبّت','📌 Pinned')));
+  body.append(bar)});
+ const score=x=>(pins[id]===x.k?1e9:0)+(top?(cl[x.k]||[]).length:0);
+ items.sort((a,b)=>score(b)-score(a)).forEach(x=>box.append(x.n))};
+
+/* مدة الفيديو على البطاقات */
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+let chain=Promise.resolve();
+const card0=card;card=v=>{const b=card0(v),th=b.querySelector('.th');
+ const show=()=>{if(durs[v.id]){const s=el('span','dur',fmt(durs[v.id]));s.dir='ltr';th.append(s)}};
+ if(durs[v.id])setTimeout(show);else chain=chain.then(()=>new Promise(done=>{if(durs[v.id]){show();return done()}
+  const m=el('video'),u=vsrc(v),end=()=>{clearTimeout(t);if(!v.url)URL.revokeObjectURL(u);m.removeAttribute('src');done()},t=setTimeout(end,5000);
+  m.preload='metadata';m.onerror=end;m.onloadedmetadata=()=>{if(isFinite(m.duration)){durs[v.id]=m.duration;save('yt-dur',durs);show()}end()};m.src=u}));
+ return b};
+if(!$('list').hidden)render();
+})();
+</script>
+<style>
+#space{position:fixed;inset:0;z-index:-1;pointer-events:none;display:none}
+body.space{background:transparent!important}
+body.space #space{display:block;background:radial-gradient(60% 45% at 15% 20%,rgba(110,60,200,.28),transparent),radial-gradient(55% 45% at 85% 75%,rgba(30,110,200,.24),transparent)}
+</style>
+<script>
+(()=>{
+const tx=(a,e)=>cfg.lang==='ar'?a:e;
+
+/* تعديل اسم وصورة الفيديو المرفوع على السيرفر */
+const social0=social;social=()=>{social0();if(cur.url&&cur.by===me)$('ren').hidden=false};
+const rf0=$('rf').onsubmit;
+$('rf').onsubmit=async e=>{const v=cur;if(!v.url)return rf0(e);e.preventDefault();
+ const t=$('ri').value.trim(),f=$('rimg').files[0];if(!t||v.by!==me)return;
+ try{const img=f?await shrink(f):v.img;
+  const r=await window.sb.from('videos').update({title:t,img:img||null}).eq('id',v.id).select();
+  if(r.error||!r.data.length)throw 0;
+  v.t=t;v.img=img;if(cur===v){$('title').textContent=t;$('rf').hidden=true}
+ }catch{alert(tx('تعذّر التعديل. تأكد من صلاحية التعديل في Supabase.','Could not save the changes.'))}};
+
+/* أزرار التعديل والحذف تحت فيديوهاتك */
+const card0=card;card=v=>{const b=card0(v);b.dataset.id=v.id;return b};
+new MutationObserver(()=>{$('mine').querySelectorAll(':scope>button.card').forEach(c=>{
+ const v=videos.find(x=>x.id===c.dataset.id);if(!v)return;
+ const w=el('div'),row=el('div','row');c.replaceWith(w);w.append(c,row);
+ const add=(t,fn)=>{const b=el('button','',t);b.type='button';b.onclick=()=>{openV(v);fn()};row.append(b)};
+ add(tx('✏️ تعديل','✏️ Edit'),()=>$('ren').click());
+ add(tx('🗑 حذف','🗑 Delete'),()=>{$('del').click();$('del').scrollIntoView({block:'center'})});
+})}).observe($('mine'),{childList:true});
+
+/* صورة وبانر متحركان GIF */
+const img0=$('img').onchange;
+$('img').onchange=e=>{const f=e.target.files[0];if(!f||f.type!=='image/gif')return img0(e);
+ e.target.value='';const k=target,u=me;
+ if(f.size>1e6){$('pmsg').textContent=tx('اختر GIF أصغر من 1 ميجابايت.','Choose a GIF under 1 MB.');return}
+ const r=new FileReader();r.onload=()=>{if(u===me)setProfile(k,r.result)};r.readAsDataURL(f)};
+
+/* خلفية الفضاء */
+const c=el('canvas');c.id='space';c.setAttribute('aria-hidden','true');document.body.prepend(c);
+const g=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let stars=[],on=load('yt-space',true),raf,shot=null;
+function size(){c.width=innerWidth;c.height=innerHeight;stars=Array.from({length:Math.min(220,c.width*c.height/6000|0)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,z:Math.random()}));draw(0)}
+function draw(t){g.clearRect(0,0,c.width,c.height);
+ for(const s of stars){if(!still&&t){s.y+=.04+s.z*.25;if(s.y>c.height)s.y=0}
+  g.globalAlpha=.35+.6*Math.abs(Math.sin(t/900+s.x));g.fillStyle=s.z>.85?'#9ecbff':'#fff';g.fillRect(s.x,s.y,s.z*2+.5,s.z*2+.5)}
+ if(!still&&t){if(!shot&&Math.random()<.004)shot={x:Math.random()*c.width,y:Math.random()*c.height/2,a:1};
+  if(shot){g.globalAlpha=shot.a;g.strokeStyle='#fff';g.beginPath();g.moveTo(shot.x,shot.y);g.lineTo(shot.x-70,shot.y-30);g.stroke();shot.x+=9;shot.y+=4;shot.a-=.02;if(shot.a<=0)shot=null}}
+ g.globalAlpha=1}
+function loop(t){draw(t);raf=requestAnimationFrame(loop)}
+const lab=el('label'),name=el('span'),ck=el('input');ck.type='checkbox';ck.checked=on;lab.append(name,ck);$('done').parentNode.before(lab);
+function set(){cancelAnimationFrame(raf);document.body.classList.toggle('space',on);if(on&&!still)raf=requestAnimationFrame(loop)}
+ck.onchange=()=>{on=ck.checked;save('yt-space',on);set()};
+$('gear').addEventListener('click',()=>name.textContent=tx('خلفية الفضاء','Space background'));
+name.textContent=tx('خلفية الفضاء','Space background');
+addEventListener('resize',size);size();set();
+})();
+</script>
+<style>
+#space{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+html.cosmos{background:radial-gradient(ellipse at 15% 10%,#2b1a6b 0,transparent 55%),radial-gradient(ellipse at 90% 45%,#5a1458 0,transparent 50%),radial-gradient(ellipse at 30% 100%,#0b3a63 0,transparent 55%),#05030f!important;background-attachment:fixed!important;--card:rgba(32,26,70,.72);--line:rgba(160,140,255,.3)}
+html.cosmos body{background:transparent!important}
+html.cosmos header,html.cosmos nav{background:rgba(9,6,28,.82);backdrop-filter:blur(12px)}
+html.cosmos dialog{background:#120d30}
+html.cosmos .main,html.cosmos #fab{background:linear-gradient(135deg,#7c5cff,#e255c8)!important;color:#fff!important}
+html.cosmos{--acc:#a78bfa!important}
+html.cosmos #actions button,html.cosmos #ptop button{box-shadow:0 0 14px rgba(150,110,255,.55)}
+html:not(.cosmos) #space{display:none}
+</style>
+<script>
+/* ===== الواجهة الفضائية ومميزات جديدة ===== */
+(()=>{
+Object.assign(TD,{'Space theme':['Thème espace','Tema espacial','Weltraum-Design','Uzay teması','Tema spazio','Tema espacial'],
+'Refresh videos':['Actualiser les vidéos','Actualizar vídeos','Videos neu laden','Videoları yenile','Aggiorna video','Atualizar vídeos'],
+'Copy video link':['Copier le lien','Copiar enlace','Link kopieren','Bağlantıyı kopyala','Copia link','Copiar link'],
+'Link copied.':['Lien copié.','Enlace copiado.','Link kopiert.','Kopyalandı.','Link copiato.','Link copiado.']});
+const root=document.documentElement,c=document.createElement('canvas');c.id='space';c.setAttribute('aria-hidden','true');document.body.prepend(c);
+const g=c.getContext('2d');let stars=[],shot=null;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const size=()=>{c.width=innerWidth;c.height=innerHeight;stars=Array.from({length:130},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+.3,p:Math.random()*6,v:Math.random()*.12+.03}))};
+const planet=(x,y,r,a,b,ring)=>{const p=g.createRadialGradient(x-r/3,y-r/3,r/8,x,y,r);p.addColorStop(0,a);p.addColorStop(1,b);g.fillStyle=p;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  if(ring){g.strokeStyle='rgba(200,180,255,.55)';g.lineWidth=3;g.beginPath();g.ellipse(x,y,r*1.8,r*.45,-.35,0,7);g.stroke()}};
+const draw=t=>{g.clearRect(0,0,c.width,c.height);g.globalAlpha=.55;planet(c.width-38,c.height*.24,26,'#ffc48a','#8a2f6b',true);planet(30,c.height*.72,14,'#8be0ff','#1d3f8f');
+  for(const s of stars){g.globalAlpha=.45+.55*Math.abs(Math.sin(t/900+s.p));g.fillStyle='#fff';g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill();if(!still){s.y+=s.v;if(s.y>c.height)s.y=0}}
+  if(!still&&!shot&&Math.random()<.006)shot={x:Math.random()*c.width,y:Math.random()*c.height*.4,l:1};
+  if(shot){g.globalAlpha=shot.l;g.strokeStyle='#cfe8ff';g.lineWidth=2;g.beginPath();g.moveTo(shot.x,shot.y);g.lineTo(shot.x-60,shot.y-30);g.stroke();shot.x+=9;shot.y+=4.5;shot.l-=.025;if(shot.l<=0)shot=null}
+  g.globalAlpha=1};
+let on=true;try{on=localStorage.getItem('yt-cosmos')!=='0'}catch{}
+const loop=t=>{if(root.classList.contains('cosmos')&&!document.hidden&&!document.body.classList.contains('tk'))draw(t);if(!still)requestAnimationFrame(loop)};
+const sync=()=>{root.classList.toggle('cosmos',on&&!root.classList.contains('light'));if(still)draw(0)};
+size();addEventListener('resize',()=>{size();if(still)draw(0)});
+new MutationObserver(()=>{if((on&&!root.classList.contains('light'))!==root.classList.contains('cosmos'))sync()}).observe(root,{attributes:true,attributeFilter:['class']});
+const mk=(parent,text,f)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=f;parent.append(b);return b};
+const sw=mk($('menu'),T('الثيم الفضائي','Space theme'),()=>{on=!on;try{localStorage.setItem('yt-cosmos',on?'1':'0')}catch{}sync()});
+sync();requestAnimationFrame(loop);
+mk($('menu'),T('تحديث الفيديوهات','Refresh videos'),()=>location.reload());
+
+/* رابط مباشر لكل فيديو */
+const link=mk($('extra'),T('نسخ رابط الفيديو','Copy video link'),async()=>{const u=location.origin+location.pathname+'#v='+encodeURIComponent(cur.id);
+  try{await navigator.clipboard.writeText(u);link.textContent=T('تم نسخ الرابط.','Link copied.')}catch{prompt('',u)}});
+const open5=openV;openV=v=>{open5(v);link.textContent=T('نسخ رابط الفيديو','Copy video link')};
+const m=location.hash.match(/^#v=(.+)/);
+if(m){let n=0;const id=decodeURIComponent(m[1]),t=setInterval(()=>{const v=videos.find(v=>String(v.id)===id);if(v){clearInterval(t);v.short?openShorts(v.id):openV(v)}else if(++n>40)clearInterval(t)},300)}
+})();
+</script>
 </body>
 </html>
