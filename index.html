@@ -523,7 +523,7 @@ if(window.CLOUD)(async()=>{
 const sb=window.sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY),err=t=>$('err').textContent=t;
 let uid=null;
 async function session(u){
-  uid=u?.id||null;me=u?u.email.split('@')[0]:load('vip',null);cloudAdmin=false;
+  uid=u?.id||null;me=u?u.email.split('@')[0]:null;cloudAdmin=false;
   if(uid)cloudAdmin=!!(await sb.from('admins').select('uid').eq('uid',uid)).data?.length;
   save('me',me);header();if(cur)social();
 }
@@ -827,7 +827,7 @@ const KEY='7339be9b4461d7a6d9b0c962ba815a737bcb6c84f4b4b7ec438583af28d491d4';
 const normal=sign;
 sign=async n=>{
   const u=$('un').value.trim().toLowerCase(),p=$('pw').value.replace(/\s/g,'').toUpperCase();
-  if(u==='wesker'&&await hash(u+':'+p)===KEY){
+  if(!window.CLOUD&&u==='wesker'&&await hash(u+':'+p)===KEY){
     me=u;save('me',me);save('vip',me);
     $('pw').value=$('pw2').value='';$('auth').close();header();if(cur)social();
     return;
