@@ -1220,7 +1220,9 @@ Object.assign(TD,{'Accounts':['Comptes','Cuentas','Konten','Hesaplar','Account',
 'Back':['Retour','Volver','Zurück','Geri','Indietro','Voltar']});
 const box=document.createElement('div');box.id='accounts';$('grid').before(box);
 const q=$('q');
-const names=()=>[...new Set([...videos.map(v=>v.by),...Object.keys(profiles||{})])].filter(Boolean);
+let remote=[];
+const names=()=>[...new Set([...remote,...videos.map(v=>v.by),...Object.keys(profiles||{})])].filter(Boolean);
+q.addEventListener('focus',async()=>{if(!window.sb)return;const {data}=await window.sb.from('profiles').select('name');if(data){remote=data.map(r=>r.name);list()}});
 const shown=n=>profiles[n]?.name||n;
 const add=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
 const row=(n,f)=>{const b=add('button','',box);b.type='button';b.onclick=f;
