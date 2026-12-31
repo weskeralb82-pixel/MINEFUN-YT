@@ -1393,5 +1393,114 @@ const m=location.hash.match(/^#v=(.+)/);
 if(m){let n=0;const id=decodeURIComponent(m[1]),t=setInterval(()=>{const v=videos.find(v=>String(v.id)===id);if(v){clearInterval(t);v.short?openShorts(v.id):openV(v)}else if(++n>40)clearInterval(t)},300)}
 })();
 </script>
+<script>
+/* ===== تعليقات ولايكات يشوفها الكل ===== */
+(()=>{
+Object.assign(TD,{'Public comments':['Commentaires publics','Comentarios públicos','Öffentliche Kommentare','Herkese açık yorumlar','Commenti pubblici','Comentários públicos'],
+'Write a comment':['Écrire un commentaire','Escribe un comentario','Kommentar schreiben','Yorum yaz','Scrivi un commento','Escreva um comentário'],
+'Send':['Envoyer','Enviar','Senden','Gönder','Invia','Enviar'],
+'Sign in first.':['Connectez-vous.','Inicia sesión.','Bitte anmelden.','Önce giriş yap.','Accedi prima.','Entre primeiro.'],
+'Could not send.':['Échec de l’envoi.','No se pudo enviar.','Senden fehlgeschlagen.','Gönderilemedi.','Invio fallito.','Falha ao enviar.']});
+const box=document.createElement('div');box.id='pub-social';$('chead').before(box);
+const old=on=>['chead','cf','comments'].forEach(i=>$(i).style.display=on?'':'none');
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+const user=async()=>(await window.sb.auth.getSession()).data.session?.user;
+let turn=0;
+async function show(v){
+  const mine=++turn;box.textContent='';old(true);if(!window.sb)return;
+  const [c,l,u]=await Promise.all([window.sb.from('comments').select('id,uid,name,body').eq('video_id',v.id).order('created'),window.sb.from('likes').select('uid').eq('video_id',v.id),user()]);
+  const found=await window.sb.from('videos').select('id').eq('id',v.id);
+  if(mine!==turn||c.error||l.error||!found.data?.length)return;
+  old(false);box.textContent='';
+  const liked=l.data.some(x=>x.uid===u?.id);
+  const lb=el('button','❤ '+l.data.length,box);lb.type='button';lb.setAttribute('aria-pressed',liked);lb.style.borderColor=liked?'var(--acc)':'';
+  const msg=el('p','',box);msg.className='mut';msg.setAttribute('role','status');
+  lb.onclick=async()=>{if(!u){msg.textContent=T('سجل دخول أولاً.','Sign in first.');return}lb.disabled=true;
+    const r=liked?await window.sb.from('likes').delete().eq('video_id',v.id).eq('uid',u.id):await window.sb.from('likes').insert({video_id:v.id});
+    if(r.error){msg.textContent=T('ما انرسل.','Could not send.');lb.disabled=false}else show(v)};
+  el('h3',T('تعليقات الكل','Public comments')+' ('+c.data.length+')',box);
+  const f=el('form','',box);f.className='row';const i=el('input','',f);i.maxLength=500;i.placeholder=T('اكتب تعليق','Write a comment');i.style.flex='1';
+  const sb=el('button',T('إرسال','Send'),f);sb.className='main';
+  f.onsubmit=async e=>{e.preventDefault();const body=i.value.trim();if(!body)return;if(!u){msg.textContent=T('سجل دخول أولاً.','Sign in first.');return}
+    sb.disabled=true;const r=await window.sb.from('comments').insert({video_id:v.id,name:u.email.split('@')[0],body});
+    if(r.error){msg.textContent=T('ما انرسل.','Could not send.');sb.disabled=false}else show(v)};
+  c.data.forEach(x=>{const r=el('div','',box);r.className='row';el('b',x.name,r);el('span',x.body,r).style.overflowWrap='anywhere';
+    if(x.uid===u?.id){const d=el('button',T('حذف','Delete'),r);d.type='button';d.onclick=async()=>{await window.sb.from('comments').delete().eq('id',x.id);show(v)}}});
+}
+const open6=openV;openV=v=>{open6(v);show(v)};
+})();
+</script>
+<style>
+html:not(.cosmos):not(.light),html:not(.cosmos):not(.light) body,html:not(.cosmos):not(.light) header,html:not(.cosmos):not(.light) nav{background:#0f0f0f!important}
+html:not(.light):not(.cosmos){--card:#272727}
+#navl{display:none}
+#navh,#navs,#me{font-size:0!important}
+#navh svg,#navs svg{width:28px;height:28px}
+#me #mini{display:block!important;width:32px;height:32px;border-radius:50%;object-fit:cover;background:#555;margin:auto}
+#htabs,#ytabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:12px}
+#htabs button,#ytabs button{background:none;border:0;border-radius:12px;white-space:nowrap}
+#htabs button[aria-pressed=true]{background:var(--card)}
+#ytabs button{border-radius:0;border-bottom:3px solid transparent}
+#ytabs button[aria-pressed=true]{border-bottom-color:currentColor}
+#prof>#chead{display:grid!important;grid-template-columns:96px minmax(0,1fr);column-gap:14px;text-align:start}
+#prof>#chead>*{grid-column:1/-1;text-align:start}
+#prof #avatar{grid-column:1;grid-row:span 3;width:96px;height:96px;margin:0}
+#prof #pname,#prof #puser,#prof #subline{grid-column:2;margin:2px 0}
+#prof>#banner{height:100px;border-radius:14px;margin:0 0 12px}
+#prof>#cbtns{display:flex;gap:8px;margin:12px 0}
+#cbtns button{flex:1;border-radius:30px}
+#prof:not(.edit)>#ptop,#prof:not(.edit)>#nf,#prof:not(.edit)>#pmsg{display:none}
+#prof:not(.more)>.extra-part{display:none!important}
+.vrow{display:grid!important;grid-template-columns:42% minmax(0,1fr);gap:12px;width:100%;text-align:start;background:none!important;border:0!important;padding:6px 0!important}
+.vrow .th{aspect-ratio:16/9;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.vrow small{display:block;opacity:.65;margin-top:4px}
+#hist .strip{display:flex;gap:10px;overflow-x:auto}
+#hist .strip button{flex:0 0 150px;display:block!important;background:none;border:0;padding:0;text-align:start}
+</style>
+<script>
+/* ===== تنظيم مثل تطبيقات الفيديو ===== */
+(()=>{
+Object.assign(TD,{'Home':['Accueil','Inicio','Start','Ana sayfa','Home','Início'],'Subs':['Abos','Suscripciones','Abos','Abonelikler','Iscrizioni','Inscrições'],
+'Live':['Direct','En directo','Live','Canlı','Live','Ao vivo'],'Videos':['Vidéos','Vídeos','Videos','Videolar','Video','Vídeos'],'Shorts':['Shorts','Shorts','Shorts','Shorts','Shorts','Shorts'],
+'Analytics':['Statistiques','Estadísticas','Statistiken','Analiz','Statistiche','Análises'],'Edit channel':['Modifier la chaîne','Editar canal','Kanal bearbeiten','Kanalı düzenle','Modifica canale','Editar canal'],
+'History':['Historique','Historial','Verlauf','Geçmiş','Cronologia','Histórico'],'subscribers':['abonnés','suscriptores','Abonnenten','abone','iscritti','inscritos'],
+'Nothing here yet.':['Rien pour l’instant.','Nada todavía.','Noch nichts.','Henüz bir şey yok.','Ancora niente.','Nada ainda.']});
+/* الثيم الداكن العادي هو الأساس، والفضائي يبقى من قائمة المزيد */
+try{if(!localStorage.getItem('yt-layout')){localStorage.setItem('yt-layout','1');if(document.documentElement.classList.contains('cosmos'))[...$('menu').children].find(b=>b.textContent===T('الثيم الفضائي','Space theme'))?.click()}}catch{}
+const el=(tag,id,parent,text)=>{const e=document.createElement(tag);if(id)e.id=id;if(text!=null)e.textContent=text;if(tag==='button')e.type='button';parent.append(e);return e};
+const press=(box,b)=>box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+const vrow=(v,parent,small)=>{const b=el('button','',parent);b.className=small?'':'vrow';const th=document.createElement('div');th.className='th';b.append(th);paint(v,th);if(small){th.style.aspectRatio='16/9';th.style.borderRadius='10px'}
+  const t=el('span','',b,v.t);if(!small)el('small','',t,'▷ '+viewCount(v.id)+' · @'+v.by);b.onclick=()=>v.short?openShorts(v.id):openV(v)};
+
+/* تبويبات الرئيسية */
+const tabs=document.createElement('div');tabs.id='htabs';$('grid').parentElement.prepend(tabs);
+const sublist=document.createElement('div');tabs.after(sublist);
+const reset=()=>{sublist.textContent='';$('grid').style.display=''};
+const hb=el('button','',tabs,T('الرئيسية','Home'));hb.onclick=()=>{press(tabs,hb);reset();home()};
+const sbn=el('button','',tabs,T('الاشتراكات','Subs'));sbn.onclick=()=>{if(need())return;press(tabs,sbn);sublist.textContent='';$('grid').style.display='none';
+  const l=videos.filter(v=>(subs[v.by]||[]).includes(me));l.forEach(v=>vrow(v,sublist));if(!l.length)el('p','',sublist,T('ماكو شي بعد.','Nothing here yet.'))};
+el('button','',tabs,T('لايف','Live')).onclick=()=>$('navl').click();
+press(tabs,hb);$('navh').addEventListener('click',()=>{press(tabs,hb);reset()});
+
+/* صفحة القناة */
+const prof=$('prof');
+const keep=new Set(['banner','chead','ptop','nf','pmsg']);
+[...prof.children].forEach(c=>{if(!keep.has(c.id))c.classList.add('extra-part')});
+const add=(tag,id)=>{const e=document.createElement(tag);e.id=id;prof.querySelector('#chead').after(e);return e};
+const subline=document.createElement('p');subline.id='subline';subline.className='mut';$('puser').after(subline);
+$('banner').after(prof.querySelector('#chead'));
+const btns=add('div','cbtns'),ytabs=add('div','ytabs'),clist=add('div','clist'),hist=add('div','hist');
+clist.before(ytabs);ytabs.before(btns);clist.after(hist);
+const an=el('button','',btns,T('التحليلات','Analytics'));an.onclick=()=>an.setAttribute('aria-pressed',prof.classList.toggle('more'));
+const ed=el('button','',btns,T('تعديل القناة','Edit channel'));ed.onclick=()=>ed.setAttribute('aria-pressed',prof.classList.toggle('edit'));
+let kind=false;
+function list(){clist.textContent='';const l=videos.filter(v=>v.by===me&&!!v.short===kind);l.forEach(v=>vrow(v,clist));if(!l.length)el('p','',clist,T('ماكو شي بعد.','Nothing here yet.'))}
+[[T('الفيديوهات','Videos'),false],[T('شورتس','Shorts'),true]].forEach(([n,k],i)=>{const b=el('button','',ytabs,n);b.setAttribute('aria-pressed',!i);b.onclick=()=>{kind=k;press(ytabs,b);list()}});
+const prof1=profile;
+profile=()=>{prof1();subline.textContent=(subs[me]||[]).length+' '+T('مشترك','subscribers');list();
+  hist.textContent='';let ids=[];try{ids=Object.keys(JSON.parse(localStorage.getItem('yt-pos'))||{})}catch{}
+  const l=videos.filter(v=>ids.includes(String(v.id))).slice(-10).reverse();if(l.length){el('h3','',hist,T('السجل','History'));const st=el('div','',hist);st.className='strip';l.forEach(v=>vrow(v,st,true))}};
+})();
+</script>
 </body>
 </html>
