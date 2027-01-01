@@ -2303,5 +2303,24 @@ const t=el('button','','😊');t.type='button';t.setAttribute('aria-label','Emoj
 inp.before(t);f.before(row);f.addEventListener('submit',()=>row.hidden=true);
 })();
 </script>
+<script>
+/* subscriptions: read from the server and redraw */
+(()=>{
+const db=window.sb;if(!db)return;
+async function pull(){
+ const r=await db.from('yt_subs').select('channel,name');if(r.error)return;
+ for(const k in subs)delete subs[k];
+ r.data.forEach(x=>(subs[x.channel]??=[]).push(x.name));
+ try{localStorage.setItem('yt-subs',JSON.stringify(subs))}catch{try{localStorage.removeItem('yt-subs')}catch{}}
+ paint()}
+function paint(){if(!me)return;
+ if(!$('watch').hidden&&cur)social();
+ if(!$('prof').hidden)profile();
+ const fd=$('fd'),b=fd&&!fd.hidden&&fd.querySelector('.pill'),u=b&&fd.querySelector('.row small')?.textContent.split(' ')[0].slice(1);
+ if(u){const t=(subs[u]||[]).includes(me)?T('مشترك ✓','Subscribed ✓'):T('اشترك','Subscribe');if(!b.dataset.t||b.dataset.t!==t){b.dataset.t=t;b.textContent=t}}}
+db.auth.onAuthStateChange(()=>setTimeout(pull,300));
+pull();setTimeout(pull,3000);setInterval(()=>{if(!document.hidden)pull()},15000);
+})();
+</script>
 </body>
 </html>
