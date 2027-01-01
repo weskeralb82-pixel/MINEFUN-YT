@@ -335,13 +335,18 @@ const K={chat:'الدردشة',sort:'ترتيب الفيديوهات',newest:'ا
 const DEF={lang:'en',color:'#ff3355',bg:'#000000',size:'270px',auto:false,loop:false,sort:'new',font:'16px',speed:'1',mute:false};
 let cfg={...DEF,...load('yt-cfg',{})};
 const profiles=load('yt-profiles',{});
-const plain=u=>(profiles[u]?.name||u).replace(/[✅✔☑]/g,'').trim()||u;
+const plain=u=>(profiles[u]?.name||u).replace(/[✅✔☑\uE100-\uE1FF]/g,'').trim()||u;
 const MAIN='ehjg46gh';let mods=new Set(),titles={};
 const tag=u=>isMod(u)?' · Admin':titles[u]==='YouTuber'?' \uE001':titles[u]?' · '+titles[u]:'';
 const isMod=u=>!!u&&mods.has(u);
-const canDel=v=>isAdmin()||v.by===me||(isMod(me)&&!!v.url&&v.by!==MAIN);
-const verified=u=>u===MAIN||isMod(u)||!!titles[u]||(load('yt-subs',{})[u]||[]).length>=1000;
-const nameOf=u=>plain(u)+(verified(u)?' ✅':'')+tag(u);
+let badges={};
+const BK=['owner','admin','moderator','contest','obsidian','diamond','platinum','gold','silver','bronze','staff','youtuber','creator','verified','member','pvper','builder','coder'];
+const has=(u,b)=>b==='owner'?u===MAIN:!!badges[u]?.includes(b);
+const marks=u=>BK.map((b,i)=>has(u,b)?String.fromCharCode(0xE100+i):'').join('');
+const canMod=(author,chat)=>me===MAIN||(!!me&&author!==MAIN&&(isMod(me)||has(me,'admin')||has(me,'moderator')||(chat&&has(me,'staff'))));
+const canDel=v=>isAdmin()||v.by===me||me===MAIN||((isMod(me)||has(me,'admin'))&&!!v.url&&v.by!==MAIN);
+const verified=u=>u===MAIN||has(u,'verified')||isMod(u)||!!titles[u]||(load('yt-subs',{})[u]||[]).length>=1000;
+const nameOf=u=>plain(u)+(verified(u)?' ✅':'')+tag(u)+marks(u);
 let target;
 function profile(){const d=profiles[me]||{},a=$('avatar');$('pname').textContent=nameOf(me);$('puser').textContent='@'+me+(isAdmin()||isMod(me)?' · '+tr('Admin'):'');$('dn').value=plain(me);const n=(subs[me]||[]).length;$('vstat').textContent=verified(me)?'✅ '+tr('Verified channel'):tr('Verification at 1000 subscribers')+': '+n+'/1000';
 a.style.backgroundImage=d.avatar?`url(${d.avatar})`:'';a.textContent=d.avatar?'':nameOf(me)[0].toUpperCase();
@@ -1564,14 +1569,14 @@ async function load(){
   if(!chat)title.textContent=rows.length+' '+T('تعليق','comments');
   list.textContent='';
   rows.forEach(m=>{const mine=m.uid===u?.id,row=el('div','tmsg'+(chat&&mine?' mine':''),list);el('span','av2',row,m.name[0].toUpperCase()).style.background=`linear-gradient(135deg,hsl(${hue(m.name)} 75% 58%),hsl(${hue(m.name)+45} 70% 45%))`;
-    const b=el('div','tbd',row);if(!chat||!mine)el('div','nm',b,m.name+(isMod(m.name)||titles[m.name]?' ✅':'')+tag(m.name));
+    const b=el('div','tbd',row);if(!chat||!mine)el('div','nm',b,m.name);
     if(m.body)el('div',chat?'tbub':'',b,m.body);
     if(m.img?.startsWith('data:image/'))el('img','',b).src=m.img;
     const meta=el('div','meta',b,ago(m.created));
     if(!chat){el('button','',meta,T('رد','Reply')).onclick=()=>{inp.value='@'+m.name+' ';inp.focus()};
       const l=lk.data.filter(l=>l.comment_id===m.id),on=l.some(l=>l.uid===u?.id),h=el('button','',meta,l.length||'');svg(h,'heart');h.style.marginInlineStart='auto';h.setAttribute('aria-pressed',on);if(on){h.style.color='#e11d48';h.querySelector('path').style.fill='currentColor'}
       h.onclick=async()=>{if(!u)return need();const t=window.sb.from('comment_likes');await(on?t.delete().eq('comment_id',m.id).eq('uid',u.id):t.insert({comment_id:m.id}));sig='';load()}}
-    if(mine||(!chat&&isMod(me)))el('button','',meta,T('حذف','Delete')).onclick=async()=>{await window.sb.from(chat?'messages':'comments').delete().eq('id',m.id);sig='';load()}});
+    if(mine||canMod(m.name,chat))el('button','',meta,T('حذف','Delete')).onclick=async()=>{await window.sb.from(chat?'messages':'comments').delete().eq('id',m.id);sig='';load()}});
   if(!rows.length)el('p','empty',list,chat?T('ابدأ المحادثة','Start the conversation'):T('كن أول من يعلق','Be the first to comment'));
   if(chat)list.scrollTop=list.scrollHeight;
 }
@@ -2169,7 +2174,7 @@ html.light #dm{--bg:#fff;--soft:#f0f0f3;--txt:#111;--dim:#666;--edge:#0000001a}
 #dm .ib{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;padding:0}
 #dm .ib:hover,.dmrow:hover{background:var(--soft)!important}
 #dm input{min-width:0;border:1px solid transparent;border-radius:22px;padding:11px 16px;background:var(--soft);color:var(--txt);font:inherit}
-#dm input:focus{outline:0;border-color:#0866ff}
+#dm input:focus{outline:0;border-color:var(--acc,#ff3355)}
 #dmq{margin:10px 12px 4px}
 #dmbody{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
 #dm .dmrow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;text-align:left;width:100%}
@@ -2178,11 +2183,11 @@ html.light #dm{--bg:#fff;--soft:#f0f0f3;--txt:#111;--dim:#666;--edge:#0000001a}
 .dmrow b,.dmrow small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dmrow small{color:var(--dim)}
 .dmm{max-width:78%;flex:none;padding:9px 14px;border-radius:18px 18px 18px 5px;background:var(--soft);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
-.dmm.mine{background:#0866ff;color:#fff;align-self:flex-end;border-radius:18px 18px 5px 18px}
+.dmm.mine{background:var(--acc,#ff3355);color:#fff;align-self:flex-end;border-radius:18px 18px 5px 18px}
 .dmnote{margin:auto;padding:24px;text-align:center;color:var(--dim)}
 #dmf{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}
 #dmf input{flex:1}
-#dm #dmf button{width:44px;height:44px;flex:none;border-radius:50%;background:#0866ff;color:#fff;display:grid;place-items:center;padding:0}
+#dm #dmf button{width:44px;height:44px;flex:none;border-radius:50%;background:var(--acc,#ff3355);color:#fff;display:grid;place-items:center;padding:0}
 nav #chatb{display:grid;place-items:center;color:var(--ink);font-size:0!important}
 nav #chatb svg{width:27px;height:27px}`;
 
@@ -2232,6 +2237,49 @@ close.onclick=()=>d.close();d.onclose=()=>clearInterval(timer);
 form.onsubmit=async e=>{e.preventDefault();const text=inp.value.trim(),to=peer;if(!text||!to)return;inp.value='';
   const r=await window.sb.from('dms').insert({to_name:to,body:text});
   if(r.error){inp.value=text;alert('Message not sent: '+r.error.message)}draw()};
+})();
+</script>
+<style>
+.bdg{width:1.15em;height:1.3em;vertical-align:-.28em;margin-inline-start:3px}
+#bdlg label{justify-content:flex-start;margin:6px 0}#bdlg label input{width:auto;margin:0}#bdlg>input{width:100%}
+</style>
+<dialog id="bdlg" dir="rtl"><h3>إعطاء الشارات</h3><input id="bu" placeholder="اسم المستخدم" autocapitalize="none" dir="ltr"><div id="bl"></div><p class="mut" id="bm" role="status"></p><div class="row"><button class="main" id="bs" type="button">حفظ</button><button id="bx" type="button">إغلاق</button></div></dialog>
+<script>
+(()=>{
+const db=window.sb;if(!db)return;
+const N=['Server Owner','Server Admin','Moderator','Contest Winner','Obsidian Tier','Diamond Tier','Platinum Tier','Gold Tier','Silver Tier','Bronze Tier','MineFun Staff','MineFun Youtuber','Custom Game Creator','Verified','Member','PvPer','Builder','Coder'];
+const C='d62828 6a1fb5 9b59b6 e74c3c 4a2873 17959a 3b4da0 d9a80b 7f8c8d c9773a 00b853 ff0000 3d5f78 2196e3 2fbfbf a5133c c27b0e 263344'.split(' ');
+const line=d=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+const fill=d=>`<path d="${d}" fill="#fff"/>`;
+const tier=(r,c)=>fill('M8 7h8l4 5-8 9-8-9z')+`<text x="12" y="15" font-size="7" font-weight="800" text-anchor="middle" fill="#${c}">${r}</text>`;
+const G=[fill('M5 8l4 4 3-6 3 6 4-4-1 10H6z'),fill('M12 6l2 5h5l-4 3 2 6-5-4-5 4 2-6-4-3h5z'),line('M7 12l5-5M9.500 9.500l7 8'),fill('M8 6h8v5a4 4 0 01-3 4v3h3v2H8v-2h3v-3a4 4 0 01-3-4z'),
+...['VI','V','IV','III','II','I'].map((r,i)=>tier(r,C[4+i])),
+line('M6 10l6-3 6 3-6 3zM6 14l6 3 6-3'),fill('M9 7l9 6-9 6z'),line('M7 9h10q3 8 0 8l-3-3h-4l-3 3q-3 0 0-8M8 12h3M9.500 10.500v3'),line('M6 13l4 4 8-9'),fill('M12 6a3.500 3.500 0 100 7 3.500 3.500 0 000-7zM5 19q0-5 7-5t7 5z'),line('M6 7l12 12M18 7L6 19'),line('M12 6l6 3v7l-6 3-6-3V9zM6 9l6 3 6-3M12 12v7'),line('M8 9l-4 4 4 4M16 9l4 4-4 4M13 7l-2 12')];
+const icon=i=>`<svg class="bdg" viewBox="0 0 24 28" role="img"><title>${N[i]}</title><path d="M12 1l11 4v9q0 9-11 13Q1 23 1 14V5z" fill="#${C[i]}"/>${G[i]}</svg>`;
+const re=/[\uE100-\uE111]/;
+function fix(n){const p=n.parentElement;if(!p||p.closest('script,style,textarea,option,svg'))return;let m;
+ while(n&&(m=re.exec(n.data))){const rest=n.splitText(m.index),i=rest.data.charCodeAt(0)-0xE100;rest.data=rest.data.slice(1);const t=document.createElement('template');t.innerHTML=icon(i);rest.before(t.content);n=rest}}
+const walk=r=>{if(r.nodeType===3)return fix(r);const w=document.createTreeWalker(r,4),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(fix)};
+new MutationObserver(l=>l.forEach(m=>m.type==='characterData'?fix(m.target):m.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true,characterData:true});
+
+const open=document.createElement('button');open.type='button';open.textContent='🛡 الشارات';$('set').append(open);
+const boxes=BK.slice(1).map((k,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=k;const t=el('span');t.innerHTML=icon(i+1)+' '+N[i+1];l.append(c,t);$('bl').append(l);return c});
+const tick=()=>{const u=$('bu').value.trim().toLowerCase();boxes.forEach(c=>c.checked=has(u,c.value));$('bm').textContent=''};
+let sig='';
+async function pull(){const r=await db.from('user_badges').select('name,badge');if(r.error)return r.error;
+ const o={};r.data.forEach(x=>(o[x.name]??=[]).push(x.badge));badges=o;const k=JSON.stringify(o);
+ if(k!==sig){sig=k;render();if(!$('watch').hidden&&cur)social();if(!$('prof').hidden&&me)profile()}}
+$('gear').addEventListener('click',()=>open.style.setProperty('display',me===MAIN?'flex':'none','important'));
+open.onclick=()=>{if(me!==MAIN)return;$('set').close();$('bdlg').showModal();tick()};
+$('bu').oninput=tick;$('bx').onclick=()=>$('bdlg').close();
+$('bs').onclick=async()=>{const u=$('bu').value.trim().toLowerCase();if(me!==MAIN||!/^[a-z0-9_]{3,20}$/.test(u))return $('bm').textContent='اكتب اسم مستخدم صحيح';
+ const f=await db.from('profiles').select('name').eq('name',u),g=await db.from('yt_channels').select('name').eq('name',u);
+ if(!f.data?.length&&!g.data?.length&&!videos.some(v=>v.by===u))return $('bm').textContent='ما لقيت هذا الحساب';
+ $('bs').disabled=true;const on=boxes.filter(c=>c.checked).map(c=>({name:u,badge:c.value})),off=boxes.filter(c=>!c.checked).map(c=>c.value);
+ let e=null;if(on.length)e=(await db.from('user_badges').upsert(on)).error;
+ if(!e&&off.length)e=(await db.from('user_badges').delete().eq('name',u).in('badge',off)).error;
+ e||=await pull();$('bs').disabled=false;$('bm').textContent=e?'ما انحفظ: '+e.message:'انحفظ ✓'};
+pull();setInterval(()=>{if(!document.hidden)pull()},30000);
 })();
 </script>
 </body>
