@@ -1928,5 +1928,16 @@ $('navl').addEventListener('click',async()=>{video.muted=!!stream;await connect(
 ['navh','navs','me','fab'].forEach(i=>$(i)?.addEventListener('click',leave));
 })();
 </script>
+<style>
+.dc{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:12px;background:#5865f2;color:#fff!important;font-weight:700;text-decoration:none;grid-column:1/-1}
+#list>.dc{margin:24px 0 12px}
+</style>
+<script>
+(()=>{
+const add=p=>{if(!p)return;const a=document.createElement('a');a.className='dc';a.href='https://discord.gg/7TMJWhn6B';a.target='_blank';a.rel='noopener';
+a.textContent=document.documentElement.lang==='ar'?'انضم لسيرفر الديسكورد':'Join our Discord';p.append(a)};
+add($('menu'));add($('list'));
+})();
+</script>
 </body>
 </html>
