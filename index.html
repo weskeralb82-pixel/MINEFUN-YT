@@ -2243,7 +2243,7 @@ form.onsubmit=async e=>{e.preventDefault();const text=inp.value.trim(),to=peer;i
 .bdg{width:1.15em;height:1.3em;vertical-align:-.28em;margin-inline-start:3px}
 #bdlg label{justify-content:flex-start;margin:6px 0}#bdlg label input{width:auto;margin:0}#bdlg>input{width:100%}
 </style>
-<dialog id="bdlg" dir="rtl"><h3>إعطاء الشارات</h3><input id="bu" placeholder="اسم المستخدم" autocapitalize="none" dir="ltr"><div id="bl"></div><p class="mut" id="bm" role="status"></p><div class="row"><button class="main" id="bs" type="button">حفظ</button><button id="bx" type="button">إغلاق</button></div></dialog>
+<dialog id="bdlg" dir="ltr"><h3>Give badges</h3><input id="bu" placeholder="Username" autocapitalize="none" dir="ltr"><div id="bl"></div><p class="mut" id="bm" role="status"></p><div class="row"><button class="main" id="bs" type="button">Save</button><button id="bx" type="button">Close</button></div></dialog>
 <script>
 (()=>{
 const db=window.sb;if(!db)return;
@@ -2262,7 +2262,7 @@ function fix(n){const p=n.parentElement;if(!p||p.closest('script,style,textarea,
 const walk=r=>{if(r.nodeType===3)return fix(r);const w=document.createTreeWalker(r,4),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(fix)};
 new MutationObserver(l=>l.forEach(m=>m.type==='characterData'?fix(m.target):m.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true,characterData:true});
 
-const open=document.createElement('button');open.type='button';open.textContent='🛡 الشارات';$('set').append(open);
+const open=document.createElement('button');open.type='button';open.textContent='🛡 Badges';$('set').append(open);
 const boxes=BK.slice(1).map((k,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=k;const t=el('span');t.innerHTML=icon(i+1)+' '+N[i+1];l.append(c,t);$('bl').append(l);return c});
 const tick=()=>{const u=$('bu').value.trim().toLowerCase();boxes.forEach(c=>c.checked=has(u,c.value));$('bm').textContent=''};
 let sig='';
@@ -2272,15 +2272,16 @@ async function pull(){const r=await db.from('user_badges').select('name,badge');
 $('gear').addEventListener('click',()=>open.style.setProperty('display',me===MAIN?'flex':'none','important'));
 open.onclick=()=>{if(me!==MAIN)return;$('set').close();$('bdlg').showModal();tick()};
 $('bu').oninput=tick;$('bx').onclick=()=>$('bdlg').close();
-$('bs').onclick=async()=>{const u=$('bu').value.trim().toLowerCase();if(me!==MAIN||!/^[a-z0-9_]{3,20}$/.test(u))return $('bm').textContent='اكتب اسم مستخدم صحيح';
+$('bs').onclick=async()=>{const u=$('bu').value.trim().toLowerCase();if(me!==MAIN||!/^[a-z0-9_]{3,20}$/.test(u))return $('bm').textContent='Enter a valid username';
  const f=await db.from('profiles').select('name').eq('name',u),g=await db.from('yt_channels').select('name').eq('name',u);
- if(!f.data?.length&&!g.data?.length&&!videos.some(v=>v.by===u))return $('bm').textContent='ما لقيت هذا الحساب';
+ if(!f.data?.length&&!g.data?.length&&!videos.some(v=>v.by===u))return $('bm').textContent='Account not found';
  $('bs').disabled=true;const on=boxes.filter(c=>c.checked).map(c=>({name:u,badge:c.value})),off=boxes.filter(c=>!c.checked).map(c=>c.value);
  let e=null;if(on.length)e=(await db.from('user_badges').upsert(on)).error;
  if(!e&&off.length)e=(await db.from('user_badges').delete().eq('name',u).in('badge',off)).error;
- e||=await pull();$('bs').disabled=false;$('bm').textContent=e?'ما انحفظ: '+e.message:'انحفظ ✓'};
+ e||=await pull();$('bs').disabled=false;$('bm').textContent=e?'Not saved: '+e.message:'Saved ✓'};
 pull();setInterval(()=>{if(!document.hidden)pull()},30000);
 })();
 </script>
+<style>html #dm .dmm.mine,html #dm #dmf button{background:#ff3355!important;color:#fff!important}</style>
 </body>
 </html>
