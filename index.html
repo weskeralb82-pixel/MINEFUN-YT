@@ -2051,5 +2051,16 @@ add('id','Indonesia','Setelan|Masuk|Keluar|Tambahkan komentar|Kirim|Subscribe|Di
 if(['ru','id'].includes(cfg.lang)){$('lang').value=cfg.lang;apply()}
 })();
 </script>
+<script>
+(()=>{
+const db=window.sb;if(!db)return;
+async function pullViews(){const r=await db.from('yt_views').select('video_id,name').limit(10000);if(r.error)return;
+  videos.filter(v=>v.url).forEach(v=>views[v.id]=r.data.filter(x=>x.video_id===String(v.id)).map(x=>x.name));
+  try{localStorage.setItem('yt-viewers',JSON.stringify(views))}catch{}
+  try{sync()}catch{}}
+const c=count;count=v=>{c(v);if(me&&v.url)db.from('yt_views').insert({video_id:String(v.id),name:me}).then(()=>{})};
+setTimeout(pullViews,2000);setInterval(()=>{if(!document.hidden)pullViews()},20000);
+})();
+</script>
 </body>
 </html>
