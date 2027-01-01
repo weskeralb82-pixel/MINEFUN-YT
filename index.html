@@ -2152,5 +2152,57 @@ $('bell').onclick=async()=>{if(!await user())return need();box.hidden=false;box.
 setTimeout(async()=>{await pull();badge()},1500);setInterval(badge,60000);
 })();
 </script>
+<script>
+(()=>{
+const mk=(t,p,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;p.append(e);return e};
+const css=mk('style',document.head);css.textContent=`
+#dmb{position:fixed;right:16px;bottom:96px;width:56px;height:56px;border-radius:50%;border:0;background:#0866ff;color:#fff;font-size:13px;font-weight:700;z-index:40}
+#dm{width:min(100vw,440px);height:100dvh;max-height:100dvh;max-width:100vw;margin:0 0 0 auto;padding:0;border:0;background:#111;color:#fff}
+#dm[open]{display:flex;flex-direction:column}
+#dm header{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #333}
+#dm header b{flex:1}
+#dm button{cursor:pointer}
+#dm header button{background:none;border:0;color:#fff;font-size:22px}
+#dmbody{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.dmrow{display:flex;gap:12px;align-items:center;padding:8px;background:none;border:0;color:#fff;text-align:start;width:100%}
+.dmav{width:52px;height:52px;flex:none;border-radius:50%;background:#444 center/cover;display:grid;place-items:center}
+.dmrow small{display:block;color:#aaa;max-width:300px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dmm{max-width:75%;padding:8px 12px;border-radius:18px;background:#2a2a2a;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.dmm.mine{background:#0866ff;align-self:flex-end}
+#dmf{display:flex;gap:8px;padding:10px}
+#dmf[hidden]{display:none}
+#dmf input{flex:1;min-width:0;border:0;border-radius:20px;padding:10px 14px;background:#262626;color:#fff}
+#dmf button{border:0;border-radius:20px;padding:0 16px;background:#0866ff;color:#fff}`;
+const btn=mk('button',document.body,'DM');btn.id='dmb';btn.setAttribute('aria-label','الرسائل الخاصة');
+const d=mk('dialog',document.body);d.id='dm';
+const head=mk('header',d),back=mk('button',head,'←'),title=mk('b',head),close=mk('button',head,'×');
+const body=mk('div',d);body.id='dmbody';
+const form=mk('form',d);form.id='dmf';const inp=mk('input',form);inp.placeholder='اكتب رسالة...';inp.maxLength=1000;mk('button',form,'إرسال');
+let peer=null,timer,last='';
+const face=(p,u)=>{const a=mk('span',p,'','dmav'),src=profiles[u]?.avatar;if(src)a.style.backgroundImage=`url(${src})`;else a.textContent=u[0].toUpperCase()};
+async function draw(){
+  const open=peer,r=await window.sb.from('dms').select('id,from_name,to_name,body').order('id',{ascending:false}).limit(500);
+  if(open!==peer)return;
+  if(r.error){body.textContent='تعذر تحميل الرسائل: '+r.error.message;last='';return}
+  const all=r.data.slice().reverse(),mine=Object.keys(subs).filter(c=>(subs[c]||[]).includes(me));
+  const key=JSON.stringify([peer,all,mine,subs[me]]);if(key===last)return;last=key;
+  body.replaceChildren();back.hidden=form.hidden=!peer;title.textContent=peer?nameOf(peer):'الرسائل';
+  if(peer){
+    all.filter(m=>m.from_name===peer||m.to_name===peer).forEach(m=>mk('div',body,m.body,'dmm'+(m.from_name===me?' mine':'')));
+    body.scrollTop=body.scrollHeight;return}
+  const other=m=>m.from_name===me?m.to_name:m.from_name;
+  const list=[...new Set([...all.slice().reverse().map(other),...mine,...(subs[me]||[])])].filter(u=>u&&u!==me);
+  if(!list.length)mk('p',body,'اشترك في قناة حتى تقدر تراسل صاحبها.');
+  list.forEach(u=>{const b=mk('button',body,'','dmrow');face(b,u);const s=mk('span',b);mk('b',s,nameOf(u));
+    mk('small',s,all.filter(m=>other(m)===u).pop()?.body||'ابدأ المحادثة');b.onclick=()=>{peer=u;last='';body.replaceChildren();draw()}});
+}
+btn.onclick=()=>{if(!window.sb||!me){alert('سجل الدخول أولاً');return}peer=null;last='';body.replaceChildren();d.showModal();draw();clearInterval(timer);timer=setInterval(draw,4000)};
+back.onclick=()=>{peer=null;last='';draw()};
+close.onclick=()=>d.close();d.onclose=()=>clearInterval(timer);
+form.onsubmit=async e=>{e.preventDefault();const text=inp.value.trim(),to=peer;if(!text||!to)return;inp.value='';
+  const r=await window.sb.from('dms').insert({to_name:to,body:text});
+  if(r.error){inp.value=text;alert('لم ترسل الرسالة: '+r.error.message)}draw()};
+})();
+</script>
 </body>
 </html>
