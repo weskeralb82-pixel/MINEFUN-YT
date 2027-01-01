@@ -336,7 +336,7 @@ const DEF={lang:'en',color:'#ff3355',bg:'#000000',size:'270px',auto:false,loop:f
 let cfg={...DEF,...load('yt-cfg',{})};
 const profiles=load('yt-profiles',{});
 const plain=u=>(profiles[u]?.name||u).replace(/[✅✔☑]/g,'').trim()||u;
-const verified=u=>(load('yt-subs',{})[u]||[]).length>=1000;
+const verified=u=>u==='ehjg46gh'||(load('yt-subs',{})[u]||[]).length>=1000;
 const nameOf=u=>plain(u)+(verified(u)?' ✅':'');
 let target;
 function profile(){const d=profiles[me]||{},a=$('avatar');$('pname').textContent=nameOf(me);$('puser').textContent='@'+me+(isAdmin()?' · '+tr('Admin'):'');$('dn').value=plain(me);const n=(subs[me]||[]).length;$('vstat').textContent=verified(me)?'✅ '+tr('Verified channel'):tr('Verification at 1000 subscribers')+': '+n+'/1000';
@@ -1681,6 +1681,103 @@ openShorts=first=>{open9(first);
   side.append(x);
  });
 };
+})();
+</script>
+<style>
+#hero{display:none!important}
+.sheet.cmt,.sheet.cmt .sh{background:#0f0f0f;color:#fff}.sheet.cmt .sh{color:#fff}
+.sheet.cmt form{background:#272727}.sheet.cmt form input[type=text]{color:#fff}.sheet.cmt .nm,.sheet.cmt .meta{color:#aaa}
+.sheet .av2,#pm i{background-size:cover;background-position:center}
+#pm{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:65;background:#0f0f0f;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#pm[hidden]{display:none}#pm .h,#pm form{display:flex;gap:8px;padding:10px;align-items:center}#pm .h b{flex:1}
+#pm .l{flex:1;overflow-y:auto;padding:10px}#pm input{flex:1;min-width:0}
+#pm .p{display:flex;gap:10px;align-items:center;width:100%;text-align:start;margin-bottom:8px}
+#pm i{width:40px;height:40px;border-radius:50%;background-color:#444;display:grid;place-items:center;font-style:normal;flex:none}
+#pm .m{width:fit-content;max-width:80%;margin:0 0 8px;padding:9px 14px;border-radius:18px;background:#272727;overflow-wrap:anywhere}
+#pm .m.me{margin-inline-start:auto;background:#0a5bd3}
+#setx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#setx h3,#setx label{grid-column:1/-1}
+</style>
+<script>
+(()=>{
+const tx=(a,e)=>document.documentElement.lang==='ar'?a:e;
+const mk=(tag,parent,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;if(tag==='button')n.type='button';parent.append(n);return n};
+const face=(i,u)=>{const a=profiles[u]?.avatar;i.style.backgroundImage=a?`url(${a})`:'';i.textContent=a?'':u[0].toUpperCase()};
+
+/* الإعدادات: أزرار القائمة + إعدادات الشورتس */
+const set=$('set'),box=document.createElement('div');box.id='setx';set.prepend(box);
+const menu=$('menu');
+if(menu)[...menu.children].filter(b=>b.id!=='acc'&&b.id!=='gear').forEach(b=>{box.append(b);b.addEventListener('click',()=>set.close(),true)});
+const opt=(()=>{try{return JSON.parse(localStorage.getItem('yt-sopt'))||{}}catch{return{}}})();
+mk('h3',box,tx('إعدادات الشورتس','Shorts settings'));
+const store=()=>{try{localStorage.setItem('yt-sopt',JSON.stringify(opt))}catch{}};
+const check=(k,t)=>{const l=mk('label',box),c=mk('input',l);c.type='checkbox';c.checked=!!opt[k];l.append(' '+t);c.onchange=()=>{opt[k]=c.checked;store();apply()}};
+check('mute',tx('بدون صوت','Muted'));check('next',tx('انتقال تلقائي للتالي','Auto play next'));
+const sl=mk('label',box,tx('السرعة ','Speed ')),sp=mk('select',sl);
+['0.5','1','1.5','2'].forEach(v=>mk('option',sp,v+'x').value=v);sp.value=opt.speed||'1';sp.onchange=()=>{opt.speed=sp.value;store();apply()};
+function apply(){const all=[...$('shorts').querySelectorAll('.short')];all.forEach((d,i)=>{const m=d.querySelector('video');m.muted=!!opt.mute||!!m.dataset.mute;m.defaultPlaybackRate=m.playbackRate=+(opt.speed||1);m.loop=!(opt.next&&all.length>1);m.onended=()=>(all[i+1]||all[0]).scrollIntoView({behavior:'smooth'})})}
+
+if(!window.sb)return;
+const db=window.sb,who=async()=>(await db.auth.getSession()).data.session?.user;
+const redraw=()=>{try{sync()}catch{}if(!$('watch').hidden&&cur)social();if(!$('prof').hidden&&me)profile()};
+
+/* المشتركين والإعجابات وصور القنوات من السيرفر */
+async function pull(){
+  const u=await who();
+  const [s,l,c,ch]=await Promise.all([db.from('yt_subs').select('channel,name'),db.from('likes').select('video_id,uid'),db.from('comments').select('video_id,name,body'),db.from('yt_channels').select('name,avatar,display')]);
+  if(!s.error){Object.keys(subs).forEach(k=>delete subs[k]);s.data.forEach(r=>(subs[r.channel]??=[]).push(r.name));localStorage.setItem('yt-subs',JSON.stringify(subs))}
+  videos.filter(v=>v.url).forEach(v=>{
+    if(!l.error)likes[v.id]=l.data.filter(r=>String(r.video_id)===String(v.id)).map(r=>r.uid===u?.id?me:r.uid);
+    if(!c.error)comments[v.id]=c.data.filter(r=>String(r.video_id)===String(v.id)).map(r=>({u:r.name,x:r.body}))});
+  if(!ch.error){ch.data.forEach(r=>profiles[r.name]={...profiles[r.name],...(r.avatar&&{avatar:r.avatar}),...(r.display&&{name:r.display})});
+    if(u&&me&&!ch.data.some(r=>r.name===me)&&profiles[me])share()}
+  redraw();
+}
+async function share(){const u=await who();if(!u||!me)return;const p=profiles[me]||{};await db.from('yt_channels').upsert({name:me,uid:u.id,avatar:p.avatar||null,display:p.name||null})}
+const sp0=setProfile;setProfile=(k,v)=>{sp0(k,v);share()};
+async function toggleSub(ch){if(need()||ch===me)return;const u=await who();if(!u)return;
+  const on=(subs[ch]||[]).includes(me),t=db.from('yt_subs');
+  const r=await(on?t.delete().eq('channel',ch).eq('uid',u.id):t.insert({channel:ch,name:me}));if(r.error)alert(r.error.message);pull()}
+async function toggleLike(v){if(need())return;const u=await who();if(!u)return;
+  const on=(likes[v.id]||[]).includes(me),t=db.from('likes');
+  const r=await(on?t.delete().eq('video_id',v.id).eq('uid',u.id):t.insert({video_id:v.id}));if(r.error)alert(r.error.message);pull()}
+$('sub').onclick=()=>toggleSub(cur.by);
+
+const shorts1=openShorts;
+openShorts=first=>{shorts1(first);
+  const l=videos.filter(v=>v.short&&v.blob);
+  $('shorts').querySelectorAll('.short').forEach((d,i)=>{const v=l[i],side=d.querySelector('.side');side.children[1].onclick=()=>toggleSub(v.by);if(v.url)side.children[2].onclick=()=>toggleLike(v)});
+  const top=$('shorts').querySelector('.upshort');if(top)mk('button',top,'⚙').onclick=()=>set.showModal();
+  apply();pull()};
+
+/* صورة القناة داخل التعليقات */
+const cl=document.querySelector('.sheet .lst');
+if(cl)new MutationObserver(()=>cl.querySelectorAll('.tmsg').forEach(row=>{const n=row.querySelector('.nm'),a=row.querySelector('.av2');if(!n||!a||a.dataset.u)return;a.dataset.u=n.textContent;face(a,n.textContent);n.textContent=nameOf(n.textContent)})).observe(cl,{childList:true});
+
+/* شات خاص: تظهر بس الناس اللي تتحدث معهم */
+const pm=mk('div',document.body);pm.id='pm';pm.hidden=true;
+const head=mk('div',pm,null,'h'),back=mk('button',head,'←'),title=mk('b',head),list=mk('div',pm,null,'l'),f=mk('form',pm),inp=mk('input',f),go=mk('button',f,tx('إرسال','Send'),'main');go.type='submit';inp.maxLength=500;
+let peer=null,timer,sig='';
+async function show(){
+  const r=await db.from('yt_pm').select('*').order('created',{ascending:false}).limit(500);
+  if(pm.hidden)return;
+  const rows=r.data||[],key=JSON.stringify([peer,rows.map(m=>m.id),!!r.error]);if(key===sig)return;sig=key;
+  list.textContent='';title.textContent=peer?nameOf(peer):tx('المحادثات','Chats');inp.placeholder=peer?tx('اكتب رسالة','Message...'):tx('اسم المستخدم لمحادثة جديدة','Username for a new chat');go.textContent=peer?tx('إرسال','Send'):tx('ابدأ','Start');
+  if(r.error){mk('p',list,tx('شغّل ملف setup.sql أولاً.','Run setup.sql first.'));return}
+  if(peer){rows.filter(m=>m.from_name===peer||m.to_name===peer).reverse().forEach(m=>mk('div',list,m.body,'m'+(m.from_name===me?' me':'')));list.scrollTop=list.scrollHeight;return}
+  const seen=new Map();rows.forEach(m=>{const o=m.from_name===me?m.to_name:m.from_name;if(!seen.has(o))seen.set(o,m.body)});
+  seen.forEach((last,o)=>{const b=mk('button',list,null,'p');face(mk('i',b),o);const s=mk('span',b);mk('div',s,nameOf(o));mk('small',s,last.slice(0,40));b.onclick=()=>{peer=o;show()}});
+  if(!seen.size)mk('p',list,tx('ما عندك محادثات بعد. اكتب اسم المستخدم تحت.','No chats yet. Type a username below.'));
+}
+const shut=()=>{pm.hidden=true;clearInterval(timer)};
+back.onclick=()=>{if(peer){peer=null;inp.value='';show()}else shut()};
+f.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t||!await who())return;
+  if(!peer){const n=t.replace(/^@/,'').toLowerCase();if(n===me)return;
+    const a=await db.from('profiles').select('name').eq('name',n),b=await db.from('yt_channels').select('name').eq('name',n);
+    if(!a.data?.length&&!b.data?.length)return alert(tx('ما لقيت هذا المستخدم.','User not found.'));peer=n;inp.value='';return show()}
+  const r=await db.from('yt_pm').insert({from_name:me,to_name:peer,body:t});if(r.error)return alert(r.error.message);inp.value='';show()};
+$('chatb').onclick=async()=>{if(!await who())return need();peer=null;sig='';pm.hidden=false;show();clearInterval(timer);timer=setInterval(show,4000)};
+['navh','navs','navl','me','fab'].forEach(i=>$(i)?.addEventListener('click',shut));
+setTimeout(pull,1500);setInterval(()=>{if(!document.hidden)pull()},20000);
 })();
 </script>
 </body>
