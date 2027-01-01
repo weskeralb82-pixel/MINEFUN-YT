@@ -336,11 +336,12 @@ const DEF={lang:'en',color:'#ff3355',bg:'#000000',size:'270px',auto:false,loop:f
 let cfg={...DEF,...load('yt-cfg',{})};
 const profiles=load('yt-profiles',{});
 const plain=u=>(profiles[u]?.name||u).replace(/[✅✔☑]/g,'').trim()||u;
-const MAIN='ehjg46gh';let mods=new Set();
+const MAIN='ehjg46gh';let mods=new Set(),titles={};
+const tag=u=>isMod(u)?' · Admin':titles[u]==='YouTuber'?' \uE001':titles[u]?' · '+titles[u]:'';
 const isMod=u=>!!u&&mods.has(u);
 const canDel=v=>isAdmin()||v.by===me||(isMod(me)&&!!v.url&&v.by!==MAIN);
-const verified=u=>u===MAIN||isMod(u)||(load('yt-subs',{})[u]||[]).length>=1000;
-const nameOf=u=>plain(u)+(verified(u)?' ✅':'')+(isMod(u)?' · Admin':'');
+const verified=u=>u===MAIN||isMod(u)||!!titles[u]||(load('yt-subs',{})[u]||[]).length>=1000;
+const nameOf=u=>plain(u)+(verified(u)?' ✅':'')+tag(u);
 let target;
 function profile(){const d=profiles[me]||{},a=$('avatar');$('pname').textContent=nameOf(me);$('puser').textContent='@'+me+(isAdmin()||isMod(me)?' · '+tr('Admin'):'');$('dn').value=plain(me);const n=(subs[me]||[]).length;$('vstat').textContent=verified(me)?'✅ '+tr('Verified channel'):tr('Verification at 1000 subscribers')+': '+n+'/1000';
 a.style.backgroundImage=d.avatar?`url(${d.avatar})`:'';a.textContent=d.avatar?'':nameOf(me)[0].toUpperCase();
@@ -500,7 +501,7 @@ apply();
 <script>
 /* ===== أيقونات بدل الإيموجي ===== */
 (()=>{
-const P={'⚙':'M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2','⚡':'M13 2 4 14h7l-1 8 9-12h-7z','🎬':'M3 9h18v11H3zM3 9l2-5 16 3M9 5l2 4M15 6l1 3','🏠':'M3 11 12 3l9 8M5 10v10h14V10','🔴':'M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12','👁':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6','👍':'M7 11v10H3V11zM7 11l4-8c3 0 3 3 2 6h6c2 0 2 2 2 3l-2 7c0 1-1 2-3 2H7','💬':'M21 15H8l-5 5V4h18z','🔖':'M6 3h12v18l-6-4-6 4z','🗑':'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14','🔊':'M4 9h4l5-5v16l-5-5H4zM17 8a6 6 0 0 1 0 8','🔇':'M4 9h4l5-5v16l-5-5H4zM17 9l5 6M22 9l-5 6','❤':'M12 21C-6 9 6-2 12 7c6-9 18 2 0 14','🤍':'M12 21C-6 9 6-2 12 7c6-9 18 2 0 14','✅':'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M7 12l3 3 7-7','✔':'M4 12l5 5L20 6','☑':'M4 4h16v16H4zM8 12l3 3 5-6','✓':'M4 12l5 5L20 6','🔔':'M6 17V10a6 6 0 0 1 12 0v7l2 2H4zM10 22h4','➕':'M12 5v14M5 12h14','🕘':'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 2'};
+const P={'\uE001':'M5 5h14a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z','⚙':'M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2','⚡':'M13 2 4 14h7l-1 8 9-12h-7z','🎬':'M3 9h18v11H3zM3 9l2-5 16 3M9 5l2 4M15 6l1 3','🏠':'M3 11 12 3l9 8M5 10v10h14V10','🔴':'M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12','👁':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6','👍':'M7 11v10H3V11zM7 11l4-8c3 0 3 3 2 6h6c2 0 2 2 2 3l-2 7c0 1-1 2-3 2H7','💬':'M21 15H8l-5 5V4h18z','🔖':'M6 3h12v18l-6-4-6 4z','🗑':'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14','🔊':'M4 9h4l5-5v16l-5-5H4zM17 8a6 6 0 0 1 0 8','🔇':'M4 9h4l5-5v16l-5-5H4zM17 9l5 6M22 9l-5 6','❤':'M12 21C-6 9 6-2 12 7c6-9 18 2 0 14','🤍':'M12 21C-6 9 6-2 12 7c6-9 18 2 0 14','✅':'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M7 12l3 3 7-7','✔':'M4 12l5 5L20 6','☑':'M4 4h16v16H4zM8 12l3 3 5-6','✓':'M4 12l5 5L20 6','🔔':'M6 17V10a6 6 0 0 1 12 0v7l2 2H4zM10 22h4','➕':'M12 5v14M5 12h14','🕘':'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 2'};
 const re=new RegExp('('+Object.keys(P).join('|')+')\\uFE0F?','u');
 const skip='script,style,textarea,option,svg,#bubbles,#lchat,.comment p';
 function fix(n){
@@ -509,7 +510,8 @@ function fix(n){
     const rest=n.splitText(m.index);rest.data=rest.data.slice(m[0].length);
     const k=m[1],s=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(s.namespaceURI,'path');
     s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
-    s.setAttribute('class','ic'+(k=='❤'?' f r':k=='✅'?' v':''));path.setAttribute('d',P[k]);s.append(path);rest.before(s);n=rest;
+    s.setAttribute('class','ic'+(k=='❤'?' f r':k=='✅'?' v':''));path.setAttribute('d',P[k]);s.append(path);
+    if(k==='\uE001'){path.style.cssText='fill:#f03;stroke:none';const t=path.cloneNode();t.setAttribute('d','M10 9l5 3-5 3z');t.style.fill='#fff';s.append(t);s.setAttribute('aria-label','YouTuber');s.removeAttribute('aria-hidden')}rest.before(s);n=rest;
   }
 }
 function walk(r){if(r.nodeType==3)return fix(r);const w=document.createTreeWalker(r,4),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(fix)}
@@ -529,6 +531,7 @@ async function session(u){
   uid=u?.id||null;me=u?u.email.split('@')[0]:null;cloudAdmin=false;
   if(uid)cloudAdmin=!!(await sb.from('admins').select('uid').eq('uid',uid)).data?.length;
   const m=await sb.from('mods').select('name');mods=new Set((m.data||[]).map(x=>x.name));
+  const t=await sb.from('badges').select('name,title');titles=Object.fromEntries((t.data||[]).map(x=>[x.name,x.title]));
   save('me',me);header();if(cur)social();
 }
 sign=async isNew=>{
@@ -1561,7 +1564,7 @@ async function load(){
   if(!chat)title.textContent=rows.length+' '+T('تعليق','comments');
   list.textContent='';
   rows.forEach(m=>{const mine=m.uid===u?.id,row=el('div','tmsg'+(chat&&mine?' mine':''),list);el('span','av2',row,m.name[0].toUpperCase()).style.background=`linear-gradient(135deg,hsl(${hue(m.name)} 75% 58%),hsl(${hue(m.name)+45} 70% 45%))`;
-    const b=el('div','tbd',row);if(!chat||!mine)el('div','nm',b,m.name+(isMod(m.name)?' ✅ · Admin':''));
+    const b=el('div','tbd',row);if(!chat||!mine)el('div','nm',b,m.name+(isMod(m.name)||titles[m.name]?' ✅':'')+tag(m.name));
     if(m.body)el('div',chat?'tbub':'',b,m.body);
     if(m.img?.startsWith('data:image/'))el('img','',b).src=m.img;
     const meta=el('div','meta',b,ago(m.created));
