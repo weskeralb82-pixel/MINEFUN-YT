@@ -1740,7 +1740,7 @@ async function toggleSub(ch){if(need()||ch===me)return;const u=await who();if(!u
 async function toggleLike(v){if(need())return;const u=await who();if(!u)return;
   const on=(likes[v.id]||[]).includes(me),t=db.from('likes');
   const r=await(on?t.delete().eq('video_id',v.id).eq('uid',u.id):t.insert({video_id:v.id}));if(r.error)alert(r.error.message);pull()}
-$('sub').onclick=()=>toggleSub(cur.by);
+$('sub').onclick=()=>toggleSub(cur.by);window.toggleSub=toggleSub;
 
 const shorts1=openShorts;
 openShorts=first=>{shorts1(first);
@@ -1778,6 +1778,98 @@ f.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t||!await w
 $('chatb').onclick=async()=>{if(!await who())return need();peer=null;sig='';pm.hidden=false;show();clearInterval(timer);timer=setInterval(show,4000)};
 ['navh','navs','navl','me','fab'].forEach(i=>$(i)?.addEventListener('click',shut));
 setTimeout(pull,1500);setInterval(()=>{if(!document.hidden)pull()},20000);
+})();
+</script>
+<style>
+header{border-bottom:1px solid #ffffff1a!important;backdrop-filter:none;background:var(--bg,#0f0f0f)}
+html:not(.light) header{background:#0f0f0f}
+#ytabs:has(button:nth-child(2)[aria-pressed=true])+#clist,#fd .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+#ytabs+#clist:not(:empty) .vrow{margin-bottom:10px}
+#ytabs:has(button:nth-child(2)[aria-pressed=true])+#clist .vrow{display:block!important;padding:0}
+#ytabs:has(button:nth-child(2)[aria-pressed=true])+#clist .th{aspect-ratio:9/16;width:100%;height:auto}
+#fd{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:64;background:#0f0f0f;color:#fff;overflow-y:auto;padding:env(safe-area-inset-top,0) 0 calc(20px + env(safe-area-inset-bottom,0px))}
+#fd[hidden],#sm[hidden]{display:none}
+#fd .h{position:sticky;top:0;background:#0f0f0f;display:flex;gap:8px;padding:10px;z-index:2}
+#fd input{flex:1;min-width:0;border-radius:30px;background:#222;color:#fff;border:0;padding:10px 16px}
+#fd button,#sm button{background:none;border:0;color:#fff;box-shadow:none}
+#fd .pill{background:#f1f1f1;color:#111;border-radius:30px;padding:8px 18px;margin-inline-end:8px}
+#fd .b{padding:0 12px}#fd .row{display:flex;gap:14px;align-items:center;width:100%;text-align:start;padding:10px 0}
+#fd .a{width:72px;height:72px;border-radius:50%;flex:none;background:#444 center/cover;display:grid;place-items:center;font-weight:700;font-size:1.4rem}
+#fd small{display:block;color:#aaa}
+#fd .v{display:block;width:100%;text-align:start;padding:0 0 16px}
+#fd .t{aspect-ratio:16/9;border-radius:12px;background:#222 center/cover;margin-bottom:8px}
+#fd .g .v{padding:0}#fd .g .t{aspect-ratio:9/16;border-radius:4px;margin:0}
+#sm{position:fixed;inset:auto 8px 8px;max-width:464px;margin:0 auto;z-index:66;background:#212121;color:#fff;border-radius:18px;padding:10px;max-height:75dvh;overflow-y:auto}
+#sm button,#sm p{display:block;width:100%;text-align:start;padding:13px}
+body.clean #shorts .side,body.clean #shorts .info,body.clean .tktabs,body.clean #shorts .upshort button:not(.dots){visibility:hidden}
+</style>
+<script>
+(()=>{
+const tx=(a,e)=>document.documentElement.lang==='ar'?a:e;
+const mk=(tag,p,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;if(tag==='button')n.type='button';p.append(n);return n};
+const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+/* البحث وصفحة القناة */
+const fd=mk('div',document.body);fd.id='fd';fd.hidden=true;
+const h=mk('div',fd,null,'h'),back=mk('button',h,'←'),q=mk('input',h),body=mk('div',fd,null,'b');
+q.type='search';q.placeholder=tx('ابحث باسم مستخدم أو فيديو','Search a username or video');
+const shut=()=>fd.hidden=true;
+const paintT=(el,v)=>{if(v.img)el.style.backgroundImage=`url("${v.img}")`;else{const m=mk('video',el);m.src=vsrc(v)+'#t=0.5';m.muted=true;m.preload='metadata';m.style.cssText='width:100%;height:100%;object-fit:cover'}};
+const vid=(p,v,short)=>{const b=mk('button',p,null,'v'),t=mk('div',b,null,'t');paintT(t,v);if(!short){mk('div',b,v.t);mk('small',b,nameOf(v.by)+' · ▷ '+viewCount(v.id))}b.onclick=()=>{shut();v.short?openShorts(v.id):openV(v)}};
+const users=()=>[...new Set([...videos.map(v=>v.by),...Object.keys(profiles),...remote])];
+let remote=[];
+const row=(p,u)=>{const b=mk('button',p,null,'row'),a=mk('span',b,null,'a'),av=profiles[u]?.avatar;if(av)a.style.backgroundImage=`url(${av})`;else a.textContent=u[0].toUpperCase();
+  const s=mk('span',b);mk('b',s,nameOf(u));mk('small',s,'@'+u+' · '+(subs[u]||[]).length+' '+tx('مشترك','subscribers')+' · '+videos.filter(v=>v.by===u).length+' '+tx('فيديو','videos'));b.onclick=()=>channel(u);return b};
+function search(){const s=q.value.trim().toLowerCase().replace(/^@/,'');body.textContent='';if(!s)return mk('small',body,tx('اكتب للبحث','Type to search'));
+  const cs=users().filter(u=>(u+' '+plain(u)).toLowerCase().includes(s)).slice(0,10);
+  const vs=videos.filter(v=>v.t.toLowerCase().includes(s)||cs.includes(v.by));
+  cs.forEach(u=>row(body,u));vs.forEach(v=>vid(body,v));if(!cs.length&&!vs.length)mk('p',body,tx('ما في نتائج.','No results.'))}
+function channel(u,short){fd.hidden=false;body.textContent='';fd.scrollTop=0;row(body,u).onclick=null;
+  if(u!==me){const on=(subs[u]||[]).includes(me),b=mk('button',body,on?tx('مشترك ✓','Subscribed ✓'):tx('اشترك','Subscribe'),'pill');b.onclick=async()=>{if(!window.toggleSub)return;if(!me){shut();return need()}await window.toggleSub(u);channel(u,short)}}
+  [[tx('الفيديوهات','Videos'),false],['Shorts',true]].forEach(([n,k])=>{const b=mk('button',body,n);if(k===!!short)b.style.borderBottom='3px solid #fff';b.onclick=()=>channel(u,k)});
+  const box=mk('div',body,null,short?'g':'');box.style.marginTop='12px';const l=videos.filter(v=>v.by===u&&!!v.short===!!short);l.forEach(v=>vid(box,v,short));if(!l.length)mk('p',body,tx('ماكو شي بعد.','Nothing here yet.'))}
+back.onclick=shut;q.oninput=search;
+const sr=[...document.querySelectorAll('header button')].find(b=>b.innerHTML.includes('M11 4a7'));
+if(sr)sr.onclick=async()=>{fd.hidden=false;q.value='';search();q.focus();if(window.sb){const r=await window.sb.from('yt_channels').select('name');remote=(r.data||[]).map(x=>x.name)}};
+['navh','navs','navl','me','fab','chatb'].forEach(i=>$(i)?.addEventListener('click',shut));
+
+/* قائمة الشورتس */
+const sm=mk('div',document.body);sm.id='sm';sm.hidden=true;
+const opt=()=>store('yt-sopt',{}),hid=store('yt-hide',{v:[],c:[]});
+function menu(d,v){sm.textContent='';sm.hidden=false;const o=opt();
+  const item=(t,f)=>{mk('button',sm,t).onclick=()=>{sm.hidden=true;f()}};
+  const save=(k,val)=>{o[k]=val;put('yt-sopt',o);const m=d.querySelector('video');if(k==='speed')$('shorts').querySelectorAll('video').forEach(x=>x.playbackRate=x.defaultPlaybackRate=+val);if(k==='mute')$('shorts').querySelectorAll('video').forEach(x=>x.muted=val);if(k==='next'){const all=[...$('shorts').querySelectorAll('.short')];all.forEach((s,i)=>{const x=s.querySelector('video');x.loop=!(val&&all.length>1);x.onended=()=>(all[i+1]||all[0]).scrollIntoView({behavior:'smooth'})})}};
+  item('☰ '+tx('الوصف','Description'),()=>{sm.hidden=false;sm.textContent='';mk('p',sm,v.t+' — '+nameOf(v.by)+' · ▷ '+viewCount(v.id));item(tx('إغلاق','Close'),()=>{})});
+  item('⤢ '+tx('شاشة نظيفة','Clear screen'),()=>document.body.classList.toggle('clean'));
+  item('↻ '+tx('التمرير التلقائي','Autoscroll')+(o.next?' ✓':''),()=>save('next',!o.next));
+  item('🔇 '+tx('كتم الصوت','Mute')+(o.mute?' ✓':''),()=>save('mute',!o.mute));
+  const sp=['1','1.5','2','0.5'],cur_=o.speed||'1';item('⏩ '+tx('السرعة','Speed')+' '+cur_+'x',()=>save('speed',sp[(sp.indexOf(cur_)+1)%4]));
+  const drop=(k,val)=>{hid[k].push(val);put('yt-hide',hid);openShorts()};
+  item('🚫 '+tx('غير مهتم','Not interested'),()=>drop('v',String(v.id)));
+  item('✕ '+tx('لا توصي بهذه القناة','Don’t recommend channel'),()=>drop('c',v.by));
+  item('↺ '+tx('رجّع المخفي','Show hidden again'),()=>{hid.v=[];hid.c=[];put('yt-hide',hid);openShorts()});
+  item(tx('إغلاق','Close'),()=>{})}
+const prev=openShorts;
+openShorts=first=>{prev(first);sm.hidden=true;document.body.classList.remove('clean');
+  const l=videos.filter(v=>v.short&&v.blob);let cur_=null;
+  $('shorts').querySelectorAll('.short').forEach((d,i)=>{const v=l[i];d.vid=v;if(v.id!==first&&(hid.v.includes(String(v.id))||hid.c.includes(v.by))){d.querySelector('video').pause();d.remove()}});
+  const top=$('shorts').querySelector('.upshort');if(!top)return;[...top.children].filter(b=>b.textContent==='⚙').forEach(b=>b.remove());
+  const dots=mk('button',top,'⋯','dots');dots.onclick=()=>{const r=$('shorts').getBoundingClientRect(),all=[...$('shorts').querySelectorAll('.short')];
+    const d=all.find(s=>{const b=s.getBoundingClientRect();return b.bottom>r.top+r.height/2})||all[0];if(!d)return;menu(d,d.vid)}};
+const card9=card;card=v=>{const n=card9(v);n.dataset.by=v.by;return n};
+const open9=openV;openV=v=>{const r=open9(v);let box=$('more9');if(!box){box=mk('div',$('watch'));box.id='more9'}box.textContent='';
+  const rest=videos.filter(x=>String(x.id)!==String(v.id)),long=rest.filter(x=>!x.short),sh=rest.filter(x=>x.short);
+  mk('h3',box,tx('فيديوهات أخرى','More videos'));long.forEach(x=>box.append(card(x)));if(!long.length)mk('p',box,tx('ما في فيديوهات ثانية بعد.','No other videos yet.'),'mut');
+  if(sh.length){mk('h3',box,'⚡ Shorts');sh.slice(0,6).forEach(x=>box.append(card(x)))}
+  $('next').style.display='none';const t=document.querySelector('[data-k="next"]');if(t)t.style.display='none';return r};
+document.addEventListener('click',e=>{const t=e.target.closest('#cav,.yav,.side .av,.sheet .av2');if(!t)return;
+  const u=t.id==='cav'?cur?.by:t.matches('.yav')?t.closest('[data-by]')?.dataset.by:t.matches('.av2')?t.dataset.u:t.closest('.short')?.vid?.by;
+  if(!u)return;e.preventDefault();e.stopPropagation();
+  document.querySelectorAll('video').forEach(m=>m.pause());
+  const s=t.closest('.sheet');if(s)s.querySelector('.sh button').click();
+  sm.hidden=true;channel(u)},true);
+['navh','navs','navl','me','fab'].forEach(i=>$(i)?.addEventListener('click',()=>{sm.hidden=true;document.body.classList.remove('clean')}));
 })();
 </script>
 </body>
