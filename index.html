@@ -1838,7 +1838,8 @@ if(sr)sr.onclick=async()=>{fd.hidden=false;q.value='';search();q.focus();if(wind
 const sm=mk('div',document.body);sm.id='sm';sm.hidden=true;
 const opt=()=>store('yt-sopt',{}),hid=store('yt-hide',{v:[],c:[]});
 function menu(d,v){sm.textContent='';sm.hidden=false;const o=opt();
-  const item=(t,f)=>{mk('button',sm,t).onclick=()=>{sm.hidden=true;f()}};
+  const P={'☰':'M4 6h16M4 12h16M4 18h10','⤢':'M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6','↻':'M20 12a8 8 0 11-3-6.2M17 2v4h-4M10 9l5 3-5 3z','🔇':'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6','⏩':'M4 15a8 8 0 1116 0M12 15l4-5','🚫':'M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12','✕':'M12 3a9 9 0 100 18 9 9 0 000-18zM9 9l6 6M15 9l-6 6','↺':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z'};
+  const item=(t,f)=>{const k=t.split(' ')[0],b=mk('button',sm,P[k]?t.slice(k.length+1):t);if(P[k])b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+P[k]+'"/></svg>');b.onclick=()=>{sm.hidden=true;f()}};
   const save=(k,val)=>{o[k]=val;put('yt-sopt',o);const m=d.querySelector('video');if(k==='speed')$('shorts').querySelectorAll('video').forEach(x=>x.playbackRate=x.defaultPlaybackRate=+val);if(k==='mute')$('shorts').querySelectorAll('video').forEach(x=>x.muted=val);if(k==='next'){const all=[...$('shorts').querySelectorAll('.short')];all.forEach((s,i)=>{const x=s.querySelector('video');x.loop=!(val&&all.length>1);x.onended=()=>(all[i+1]||all[0]).scrollIntoView({behavior:'smooth'})})}};
   item('☰ '+tx('الوصف','Description'),()=>{sm.hidden=false;sm.textContent='';mk('p',sm,v.t+' — '+nameOf(v.by)+' · ▷ '+viewCount(v.id));item(tx('إغلاق','Close'),()=>{})});
   item('⤢ '+tx('شاشة نظيفة','Clear screen'),()=>document.body.classList.toggle('clean'));
@@ -1870,6 +1871,61 @@ document.addEventListener('click',e=>{const t=e.target.closest('#cav,.yav,.side 
   const s=t.closest('.sheet');if(s)s.querySelector('.sh button').click();
   sm.hidden=true;channel(u)},true);
 ['navh','navs','navl','me','fab'].forEach(i=>$(i)?.addEventListener('click',()=>{sm.hidden=true;document.body.classList.remove('clean')}));
+})();
+</script>
+<style>
+#yset:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+#yset div:not([hidden]):has(>button,>select){display:contents}
+#yset>p,#yset>h3,#yset>small,#yset textarea,#yset div>p{grid-column:1/-1;margin:4px 0}
+#yset button,#yset select{width:100%!important;height:48px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0 12px!important;border-radius:12px!important;aspect-ratio:auto!important;border:1px solid #ffffff22!important;background:#2b2b2b!important;color:#fff;font-size:.95rem!important}
+#yset [hidden]{display:none!important}
+#sm button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:middle;margin-inline-end:14px}
+#lv{display:grid;gap:10px;margin-bottom:16px}#lv video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px}
+#lv select,#lv input,#lv button{width:100%;margin:0}#lv [hidden]{display:none}
+</style>
+<script>
+(()=>{
+const tx=(a,e)=>document.documentElement.lang==='ar'?a:e;
+const mk=(tag,p,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;if(tag==='button')n.type='button';p.append(n);return n};
+const sec=$('live');if(!sec||!window.sb)return;
+const old=mk('details',sec);mk('summary',old,tx('تجربة الكاميرا والتسجيل','Camera test and recording'));[...sec.children].filter(c=>c!==old).forEach(c=>old.append(c));
+const box=document.createElement('div');box.id='lv';sec.prepend(box);
+mk('h3',box,tx('ابدأ بث مباشر','Start a live stream'));
+const title=mk('input',box);title.placeholder=tx('عنوان البث','Stream title');title.maxLength=60;
+const pick=(list)=>{const s=mk('select',box);list.forEach(([v,t])=>mk('option',s,t).value=v);return s};
+const src=pick([['screen',tx('شاشة الحاسوب','Computer screen')],['cam',tx('الكاميرا','Camera')]]);
+const q=pick([['720','720p'],['1080','1080p'],['480','480p']]);
+const mic=pick([['on',tx('المايك شغال','Mic on')],['off',tx('بدون مايك','Mic off')]]);
+const go=mk('button',box,tx('ابدأ البث','Go live'),'main'),end=mk('button',box,tx('إنهاء','End'));end.hidden=true;
+const state=mk('small',box),video=mk('video',box);video.playsInline=true;video.controls=true;video.hidden=true;
+mk('h3',box,tx('البثوث الحالية','Live now'));const list=mk('div',box);
+const id=Math.random().toString(36).slice(2),peers=new Map();let ch,ready,stream=null,view=null,vpc=null;
+const send=(to,type,data)=>ch.send({type:'broadcast',event:'sig',payload:{to,from:id,type,data}});
+const peer=to=>{const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});pc.onicecandidate=e=>e.candidate&&send(to,'ice',e.candidate);return pc};
+const leave=()=>{if(view)send(view,'bye');vpc?.close();vpc=null;view=null;if(!stream){video.srcObject=null;video.hidden=true;state.textContent=''}};
+async function signal({payload:m}){if(m.to!==id)return;
+  if(m.type==='join'&&stream){const pc=peer(m.from);peers.set(m.from,pc);stream.getTracks().forEach(t=>pc.addTrack(t,stream));await pc.setLocalDescription(await pc.createOffer());send(m.from,'offer',pc.localDescription)}
+  if(m.type==='offer'&&m.from===view){vpc=peer(m.from);vpc.ontrack=e=>{video.srcObject=e.streams[0];video.play().catch(()=>{});state.textContent=''};await vpc.setRemoteDescription(m.data);await vpc.setLocalDescription(await vpc.createAnswer());send(m.from,'answer',vpc.localDescription)}
+  if(m.type==='answer')await peers.get(m.from)?.setRemoteDescription(m.data);
+  if(m.type==='ice'){const pc=m.from===view?vpc:peers.get(m.from);pc?.addIceCandidate(m.data).catch(()=>{})}
+  if(m.type==='bye'){peers.get(m.from)?.close();peers.delete(m.from)}}
+function render(){const all=Object.values(ch.presenceState()).flat().filter(p=>p.id!==id);list.textContent='';
+  all.forEach(p=>mk('button',list,'● '+p.title+' — '+nameOf(p.name)).onclick=()=>{if(stream)return;leave();view=p.id;video.hidden=false;state.textContent=tx('جاري الاتصال…','Connecting…');send(p.id,'join')});
+  if(!all.length)mk('p',list,tx('ما في بث حالياً.','Nobody is live right now.'),'mut');
+  if(view&&!all.some(p=>p.id===view))leave()}
+function connect(){return ready??=new Promise(ok=>{ch=window.sb.channel('yt-live',{config:{presence:{key:id}}});ch.on('presence',{event:'sync'},render).on('broadcast',{event:'sig'},signal).subscribe(s=>{if(s==='SUBSCRIBED')ok()})})}
+async function finish(){if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;peers.forEach(p=>p.close());peers.clear();await ch.untrack();video.srcObject=null;video.hidden=true;go.hidden=false;end.hidden=true;state.textContent=''}
+go.onclick=async()=>{if(!me)return need();leave();go.disabled=true;
+  try{const md=navigator.mediaDevices,h=+q.value,size={height:{ideal:h}};
+    if(src.value==='screen'&&!md.getDisplayMedia){state.textContent=tx('مشاركة الشاشة تشتغل من الحاسوب فقط.','Screen sharing only works on a computer.');return}
+    const v=src.value==='screen'?await md.getDisplayMedia({video:size,audio:true}):await md.getUserMedia({video:size});
+    if(mic.value==='on'){try{const a=(await md.getUserMedia({audio:true})).getAudioTracks()[0];v.getAudioTracks().forEach(t=>{v.removeTrack(t);t.stop()});v.addTrack(a)}catch{state.textContent=tx('ما قدرنا نفتح المايك.','Could not open the mic.')}}
+    stream=v;await connect();await ch.track({id,name:me,title:title.value.trim()||tx('بث مباشر','Live stream')});
+    video.muted=true;video.srcObject=v;video.hidden=false;video.play().catch(()=>{});go.hidden=true;end.hidden=false;state.textContent=tx('أنت على الهواء.','You are live.');v.getVideoTracks()[0].onended=finish;
+  }catch{state.textContent=tx('ما انفتح البث. تأكد من الإذن.','Could not start. Check the permission.')}finally{go.disabled=false}};
+end.onclick=finish;
+$('navl').addEventListener('click',async()=>{video.muted=!!stream;await connect();render()});
+['navh','navs','me','fab'].forEach(i=>$(i)?.addEventListener('click',leave));
 })();
 </script>
 </body>
