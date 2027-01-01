@@ -285,7 +285,7 @@ function home(){stop();$('watch').hidden=true;$('prof').hidden=true;$('list').hi
 function openV(v){stop();cur=v;count(v);remember(v);$('rf').hidden=true;$('list').hidden=true;$('prof').hidden=true;$('watch').hidden=false;$('title').textContent=v.t;$('by').textContent=nameOf(v.by);
 {const m=el('video');m.controls=true;m.playsInline=true;m.autoplay=cfg.auto;m.defaultPlaybackRate=m.playbackRate=+cfg.speed;m.loop=cfg.loop;m.src=url=vsrc(v);$('player').append(m);dress(m,v,$('player'))}
 social();scrollTo(0,0)}
-function social(){$('keep').textContent='🔖 '+tr(isSaved(cur.id)?'Saved':'Save');armed=false;const mine=cur.by===me;$('del').hidden=!(isAdmin()||mine);$('ren').hidden=!mine||!!cur.url;$('pip').hidden=!(document.pictureInPictureEnabled&&cur.blob);const nx=videos.filter(v=>!v.short&&v.id!==cur.id).slice(0,4);$('next').textContent='';nx.forEach(v=>$('next').append(card(v)));$('del').textContent=tr('Delete video');const l=likes[cur.id]||[];$('like').textContent=(l.includes(me)?'❤️ ':'🤍 ')+tr('Like')+' '+l.length;
+function social(){$('keep').textContent='🔖 '+tr(isSaved(cur.id)?'Saved':'Save');armed=false;const mine=cur.by===me;$('del').hidden=!canDel(cur);$('ren').hidden=!mine||!!cur.url;$('pip').hidden=!(document.pictureInPictureEnabled&&cur.blob);const nx=videos.filter(v=>!v.short&&v.id!==cur.id).slice(0,4);$('next').textContent='';nx.forEach(v=>$('next').append(card(v)));$('del').textContent=tr('Delete video');const l=likes[cur.id]||[];$('like').textContent=(l.includes(me)?'❤️ ':'🤍 ')+tr('Like')+' '+l.length;
 const o=cur.by,f=subs[o]||[],av=profiles[o]?.avatar,c=$('cav');$('by').textContent=nameOf(o);c.style.backgroundImage=av?`url(${av})`:'';c.textContent=av?'':nameOf(o)[0].toUpperCase();
 $('scount').textContent=f.length+' '+tr('subscribers');$('sub').disabled=o===me;$('sub').textContent=tr(o===me?'Your channel':f.includes(me)?'Subscribed ✓':'Subscribe');$('sub').className=o!==me&&!f.includes(me)?'main':'';
 $('chead').textContent=tr('Comments')+' ('+(comments[cur.id]||[]).length+')';$('comments').textContent='';fill($('comments'),cur.id,social)}
@@ -336,10 +336,13 @@ const DEF={lang:'en',color:'#ff3355',bg:'#000000',size:'270px',auto:false,loop:f
 let cfg={...DEF,...load('yt-cfg',{})};
 const profiles=load('yt-profiles',{});
 const plain=u=>(profiles[u]?.name||u).replace(/[✅✔☑]/g,'').trim()||u;
-const verified=u=>u==='ehjg46gh'||(load('yt-subs',{})[u]||[]).length>=1000;
-const nameOf=u=>plain(u)+(verified(u)?' ✅':'');
+const MAIN='ehjg46gh';let mods=new Set();
+const isMod=u=>!!u&&mods.has(u);
+const canDel=v=>isAdmin()||v.by===me||(isMod(me)&&!!v.url&&v.by!==MAIN);
+const verified=u=>u===MAIN||isMod(u)||(load('yt-subs',{})[u]||[]).length>=1000;
+const nameOf=u=>plain(u)+(verified(u)?' ✅':'')+(isMod(u)?' · Admin':'');
 let target;
-function profile(){const d=profiles[me]||{},a=$('avatar');$('pname').textContent=nameOf(me);$('puser').textContent='@'+me+(isAdmin()?' · '+tr('Admin'):'');$('dn').value=plain(me);const n=(subs[me]||[]).length;$('vstat').textContent=verified(me)?'✅ '+tr('Verified channel'):tr('Verification at 1000 subscribers')+': '+n+'/1000';
+function profile(){const d=profiles[me]||{},a=$('avatar');$('pname').textContent=nameOf(me);$('puser').textContent='@'+me+(isAdmin()||isMod(me)?' · '+tr('Admin'):'');$('dn').value=plain(me);const n=(subs[me]||[]).length;$('vstat').textContent=verified(me)?'✅ '+tr('Verified channel'):tr('Verification at 1000 subscribers')+': '+n+'/1000';
 a.style.backgroundImage=d.avatar?`url(${d.avatar})`:'';a.textContent=d.avatar?'':nameOf(me)[0].toUpperCase();
 $('banner').style.backgroundImage=d.banner?`url(${d.banner})`:'';
 const own=videos.filter(v=>v.by===me);$('mine').textContent='';own.forEach(v=>$('mine').append(card(v)));$('nomine').hidden=own.length>0;const sv=videos.filter(v=>isSaved(v.id));$('saved').textContent='';sv.forEach(v=>$('saved').append(card(v)));$('savedbox').hidden=!sv.length;
@@ -378,7 +381,7 @@ $('pa').onclick=()=>{target='avatar';$('img').click()};$('pb').onclick=()=>{targ
 $('img').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const k=target,u=me;
 try{const b=await createImageBitmap(f),max=k==='avatar'?256:1200,r=Math.min(1,max/b.width,max/b.height),c=el('canvas');c.width=b.width*r;c.height=b.height*r;c.getContext('2d').drawImage(b,0,0,c.width,c.height);if(u===me)setProfile(k,c.toDataURL('image/jpeg',.82))}catch{$('pmsg').textContent=tr('Could not read that image.')}};
 $('nf').onsubmit=e=>{e.preventDefault();const v=$('dn').value.trim();if(v&&me)setProfile('name',v)};
-$('del').onclick=async()=>{if(!(isAdmin()||cur.by===me))return;if(!armed){armed=true;$('del').textContent=tr('Press again to delete');return}
+$('del').onclick=async()=>{if(!canDel(cur))return;if(!armed){armed=true;$('del').textContent=tr('Press again to delete');return}
 const id=cur.id,i=videos.findIndex(v=>v.id===id);if(i>-1)videos.splice(i,1);delete likes[id];delete comments[id];save('yt-likes',likes);save('yt-comments',comments);
 const d=await db;try{d?.transaction('v','readwrite').objectStore('v').delete(id)}catch{}home()};
 let sid,sync,muted=false;
@@ -525,6 +528,7 @@ let uid=null;
 async function session(u){
   uid=u?.id||null;me=u?u.email.split('@')[0]:null;cloudAdmin=false;
   if(uid)cloudAdmin=!!(await sb.from('admins').select('uid').eq('uid',uid)).data?.length;
+  const m=await sb.from('mods').select('name');mods=new Set((m.data||[]).map(x=>x.name));
   save('me',me);header();if(cur)social();
 }
 sign=async isNew=>{
@@ -1557,14 +1561,14 @@ async function load(){
   if(!chat)title.textContent=rows.length+' '+T('تعليق','comments');
   list.textContent='';
   rows.forEach(m=>{const mine=m.uid===u?.id,row=el('div','tmsg'+(chat&&mine?' mine':''),list);el('span','av2',row,m.name[0].toUpperCase()).style.background=`linear-gradient(135deg,hsl(${hue(m.name)} 75% 58%),hsl(${hue(m.name)+45} 70% 45%))`;
-    const b=el('div','tbd',row);if(!chat||!mine)el('div','nm',b,m.name);
+    const b=el('div','tbd',row);if(!chat||!mine)el('div','nm',b,m.name+(isMod(m.name)?' ✅ · Admin':''));
     if(m.body)el('div',chat?'tbub':'',b,m.body);
     if(m.img?.startsWith('data:image/'))el('img','',b).src=m.img;
     const meta=el('div','meta',b,ago(m.created));
     if(!chat){el('button','',meta,T('رد','Reply')).onclick=()=>{inp.value='@'+m.name+' ';inp.focus()};
       const l=lk.data.filter(l=>l.comment_id===m.id),on=l.some(l=>l.uid===u?.id),h=el('button','',meta,l.length||'');svg(h,'heart');h.style.marginInlineStart='auto';h.setAttribute('aria-pressed',on);if(on){h.style.color='#e11d48';h.querySelector('path').style.fill='currentColor'}
       h.onclick=async()=>{if(!u)return need();const t=window.sb.from('comment_likes');await(on?t.delete().eq('comment_id',m.id).eq('uid',u.id):t.insert({comment_id:m.id}));sig='';load()}}
-    if(mine)el('button','',meta,T('حذف','Delete')).onclick=async()=>{await window.sb.from(chat?'messages':'comments').delete().eq('id',m.id);sig='';load()}});
+    if(mine||(!chat&&isMod(me)))el('button','',meta,T('حذف','Delete')).onclick=async()=>{await window.sb.from(chat?'messages':'comments').delete().eq('id',m.id);sig='';load()}});
   if(!rows.length)el('p','empty',list,chat?T('ابدأ المحادثة','Start the conversation'):T('كن أول من يعلق','Be the first to comment'));
   if(chat)list.scrollTop=list.scrollHeight;
 }
@@ -1701,7 +1705,7 @@ openShorts=first=>{open9(first);
  const list=videos.filter(v=>v.short&&v.blob);
  $('shorts').querySelectorAll('.short').forEach((d,n)=>{
   const v=list[n],side=d.querySelector('.side');
-  if(!v||!side||!me||!(v.by===me||isAdmin()))return;
+  if(!v||!side||!me||!canDel(v))return;
   const x=el('button','','🗑');x.type='button';x.setAttribute('aria-label',T('حذف','Delete'));let sure=false;
   x.onclick=async e=>{e.stopPropagation();
    if(!sure){sure=true;x.textContent=T('تأكيد؟','Sure?');setTimeout(()=>{sure=false;x.textContent='🗑'},3000);return}
