@@ -2155,53 +2155,83 @@ setTimeout(async()=>{await pull();badge()},1500);setInterval(badge,60000);
 <script>
 (()=>{
 const mk=(t,p,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;p.append(e);return e};
-const css=mk('style',document.head);css.textContent=`
-#dmb{position:fixed;right:16px;bottom:96px;width:56px;height:56px;border-radius:50%;border:0;background:#0866ff;color:#fff;font-size:13px;font-weight:700;z-index:40}
-#dm{width:min(100vw,440px);height:100dvh;max-height:100dvh;max-width:100vw;margin:0 0 0 auto;padding:0;border:0;background:#111;color:#fff}
+const icon=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+mk('style',document.head).textContent=`
+#dm{--bg:#0f0f0f;--soft:#1f1f23;--txt:#fafafa;--dim:#9d9daa;--edge:#ffffff17;width:min(100vw,440px);height:100dvh;max-height:100dvh;max-width:100vw;margin:0 0 0 auto;padding:0;border:0;background:var(--bg);color:var(--txt)}
+html.light #dm{--bg:#fff;--soft:#f0f0f3;--txt:#111;--dim:#666;--edge:#0000001a}
 #dm[open]{display:flex;flex-direction:column}
-#dm header{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #333}
-#dm header b{flex:1}
-#dm button{cursor:pointer}
-#dm header button{background:none;border:0;color:#fff;font-size:22px}
+#dm::backdrop{background:#0009}
+#dm [hidden]{display:none!important}
+#dm button{cursor:pointer;font:inherit;color:inherit;border:0;background:none}
+#dm svg{width:22px;height:22px}
+#dm header{display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border-bottom:1px solid var(--edge)}
+#dm header b{flex:1;font-size:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#dm .ib{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;padding:0}
+#dm .ib:hover,.dmrow:hover{background:var(--soft)!important}
+#dm input{min-width:0;border:1px solid transparent;border-radius:22px;padding:11px 16px;background:var(--soft);color:var(--txt);font:inherit}
+#dm input:focus{outline:0;border-color:var(--acc,#ff3355)}
+#dmq{margin:10px 12px 4px}
 #dmbody{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
-.dmrow{display:flex;gap:12px;align-items:center;padding:8px;background:none;border:0;color:#fff;text-align:start;width:100%}
-.dmav{width:52px;height:52px;flex:none;border-radius:50%;background:#444 center/cover;display:grid;place-items:center}
-.dmrow small{display:block;color:#aaa;max-width:300px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.dmm{max-width:75%;padding:8px 12px;border-radius:18px;background:#2a2a2a;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
-.dmm.mine{background:#0866ff;align-self:flex-end}
-#dmf{display:flex;gap:8px;padding:10px}
-#dmf[hidden]{display:none}
-#dmf input{flex:1;min-width:0;border:0;border-radius:20px;padding:10px 14px;background:#262626;color:#fff}
-#dmf button{border:0;border-radius:20px;padding:0 16px;background:#0866ff;color:#fff}`;
-const btn=mk('button',document.body,'DM');btn.id='dmb';btn.setAttribute('aria-label','الرسائل الخاصة');
-const d=mk('dialog',document.body);d.id='dm';
-const head=mk('header',d),back=mk('button',head,'←'),title=mk('b',head),close=mk('button',head,'×');
+#dm .dmrow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;text-align:left;width:100%}
+.dmav{width:50px;height:50px;flex:none;border-radius:50%;background:#555 center/cover;display:grid;place-items:center;font-weight:700;color:#fff}
+.dmrow>span:last-child{min-width:0;flex:1}
+.dmrow b,.dmrow small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dmrow small{color:var(--dim)}
+.dmm{max-width:78%;flex:none;padding:9px 14px;border-radius:18px 18px 18px 5px;background:var(--soft);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.dmm.mine{background:var(--acc,#ff3355);color:#fff;align-self:flex-end;border-radius:18px 18px 5px 18px}
+.dmnote{margin:auto;padding:24px;text-align:center;color:var(--dim)}
+#dmf{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}
+#dmf input{flex:1}
+#dm #dmf button{width:44px;height:44px;flex:none;border-radius:50%;background:var(--acc,#ff3355);color:#fff;display:grid;place-items:center;padding:0}
+nav #chatb{display:grid;place-items:center;color:var(--ink);font-size:0!important}
+nav #chatb svg{width:27px;height:27px}`;
+
+/* chat button lives in the bottom bar, next to Profile */
+const btn=$('chatb');
+btn.innerHTML=icon('M21 12a8 8 0 01-11.6 7.2L4 21l1.8-5.4A8 8 0 1121 12z');
+btn.setAttribute('aria-label','Messages');
+$('me').before(btn);
+
+const d=mk('dialog',document.body);d.id='dm';d.dir='ltr';d.lang='en';d.translate=false;
+const head=mk('header',d),back=mk('button',head,'','ib'),title=mk('b',head),close=mk('button',head,'','ib');
+back.innerHTML=icon('M19 12H5M11 6l-6 6 6 6');back.setAttribute('aria-label','Back');
+close.innerHTML=icon('M6 6l12 12M18 6L6 18');close.setAttribute('aria-label','Close');
+const q=mk('input',d);q.id='dmq';q.type='search';q.placeholder='Search chats';
 const body=mk('div',d);body.id='dmbody';
-const form=mk('form',d);form.id='dmf';const inp=mk('input',form);inp.placeholder='اكتب رسالة...';inp.maxLength=1000;mk('button',form,'إرسال');
+const form=mk('form',d);form.id='dmf';
+const inp=mk('input',form);inp.placeholder='Message...';inp.maxLength=1000;inp.dir='auto';
+const send=mk('button',form);send.innerHTML=icon('M4 12l16-8-6 16-3-7z');send.setAttribute('aria-label','Send');
 let peer=null,timer,last='';
 const face=(p,u)=>{const a=mk('span',p,'','dmav'),src=profiles[u]?.avatar;if(src)a.style.backgroundImage=`url(${src})`;else a.textContent=u[0].toUpperCase()};
+const filter=()=>{const s=q.value.trim().toLowerCase();body.querySelectorAll('.dmrow').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(s))};
 async function draw(){
   const open=peer,r=await window.sb.from('dms').select('id,from_name,to_name,body').order('id',{ascending:false}).limit(500);
   if(open!==peer)return;
-  if(r.error){body.textContent='تعذر تحميل الرسائل: '+r.error.message;last='';return}
+  if(r.error){back.hidden=!peer;q.hidden=form.hidden=true;title.textContent='Messages';body.replaceChildren();mk('p',body,'Could not load messages: '+r.error.message,'dmnote');last='';return}
   const all=r.data.slice().reverse(),mine=Object.keys(subs).filter(c=>(subs[c]||[]).includes(me));
   const key=JSON.stringify([peer,all,mine,subs[me]]);if(key===last)return;last=key;
-  body.replaceChildren();back.hidden=form.hidden=!peer;title.textContent=peer?nameOf(peer):'الرسائل';
+  const atEnd=body.scrollHeight-body.scrollTop-body.clientHeight<60,fresh=!body.querySelector('.dmm'),y=body.scrollTop;
+  body.replaceChildren();back.hidden=form.hidden=!peer;q.hidden=!!peer;title.textContent=peer?nameOf(peer):'Messages';
   if(peer){
-    all.filter(m=>m.from_name===peer||m.to_name===peer).forEach(m=>mk('div',body,m.body,'dmm'+(m.from_name===me?' mine':'')));
-    body.scrollTop=body.scrollHeight;return}
+    const t=all.filter(m=>m.from_name===peer||m.to_name===peer);
+    t.forEach(m=>{mk('div',body,m.body,'dmm'+(m.from_name===me?' mine':'')).dir='auto'});
+    if(!t.length)mk('p',body,'No messages yet. Say hello 👋','dmnote');
+    body.scrollTop=atEnd||fresh?body.scrollHeight:y;return}
   const other=m=>m.from_name===me?m.to_name:m.from_name;
   const list=[...new Set([...all.slice().reverse().map(other),...mine,...(subs[me]||[])])].filter(u=>u&&u!==me);
-  if(!list.length)mk('p',body,'اشترك في قناة حتى تقدر تراسل صاحبها.');
-  list.forEach(u=>{const b=mk('button',body,'','dmrow');face(b,u);const s=mk('span',b);mk('b',s,nameOf(u));
-    mk('small',s,all.filter(m=>other(m)===u).pop()?.body||'ابدأ المحادثة');b.onclick=()=>{peer=u;last='';body.replaceChildren();draw()}});
+  if(!list.length)mk('p',body,'Subscribe to a channel to message its owner.','dmnote');
+  list.forEach(u=>{const b=mk('button',body,'','dmrow');b.type='button';face(b,u);const s=mk('span',b);mk('b',s,nameOf(u));
+    mk('small',s,all.filter(m=>other(m)===u).pop()?.body||'Start the conversation').dir='auto';
+    b.onclick=()=>{peer=u;last='';inp.value='';body.replaceChildren();draw()}});
+  body.scrollTop=y;filter();
 }
-btn.onclick=()=>{if(!window.sb||!me){alert('سجل الدخول أولاً');return}peer=null;last='';body.replaceChildren();d.showModal();draw();clearInterval(timer);timer=setInterval(draw,4000)};
-back.onclick=()=>{peer=null;last='';draw()};
+btn.onclick=()=>{if(!window.sb||!me){alert('Please sign in first');return}peer=null;last='';q.value='';body.replaceChildren();back.hidden=form.hidden=true;q.hidden=false;title.textContent='Messages';d.showModal();draw();clearInterval(timer);timer=setInterval(draw,4000)};
+q.oninput=filter;
+back.onclick=()=>{peer=null;last='';body.replaceChildren();draw()};
 close.onclick=()=>d.close();d.onclose=()=>clearInterval(timer);
 form.onsubmit=async e=>{e.preventDefault();const text=inp.value.trim(),to=peer;if(!text||!to)return;inp.value='';
   const r=await window.sb.from('dms').insert({to_name:to,body:text});
-  if(r.error){inp.value=text;alert('لم ترسل الرسالة: '+r.error.message)}draw()};
+  if(r.error){inp.value=text;alert('Message not sent: '+r.error.message)}draw()};
 })();
 </script>
 </body>
