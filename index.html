@@ -341,7 +341,10 @@ const tag=u=>isMod(u)?' · Admin':titles[u]==='YouTuber'?' \uE001':titles[u]?' �
 const isMod=u=>!!u&&mods.has(u);
 let badges={};
 const BK=['owner','admin','moderator','contest','obsidian','diamond','platinum','gold','silver','bronze','staff','youtuber','creator','verified','member','pvper','builder','coder'];
-const has=(u,b)=>b==='owner'?u===MAIN:!!badges[u]?.includes(b);
+let xp={};
+const TIERS=[['bronze',50,'Bronze'],['silver',150,'Silver'],['gold',400,'Gold'],['platinum',1000,'Platinum'],['diamond',2500,'Diamond'],['obsidian',6000,'Obsidian']];
+const autoTier=u=>badges[u]?.some(b=>TIERS.some(t=>t[0]===b))?null:[...TIERS].reverse().find(t=>(xp[u]||0)>=t[1])?.[0];
+const has=(u,b)=>b==='owner'?u===MAIN:!!badges[u]?.includes(b)||autoTier(u)===b;
 const marks=u=>BK.map((b,i)=>has(u,b)?String.fromCharCode(0xE100+i):'').join('');
 const canMod=(author,chat)=>me===MAIN||(!!me&&author!==MAIN&&(isMod(me)||has(me,'admin')||has(me,'moderator')||(chat&&has(me,'staff'))));
 const canDel=v=>isAdmin()||v.by===me||me===MAIN||((isMod(me)||has(me,'admin'))&&!!v.url&&v.by!==MAIN);
@@ -2264,7 +2267,7 @@ new MutationObserver(l=>l.forEach(m=>m.type==='characterData'?fix(m.target):m.ad
 
 const open=document.createElement('button');open.type='button';open.textContent='🛡 Badges';$('set').append(open);
 const boxes=BK.slice(1).map((k,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=k;const t=el('span');t.innerHTML=icon(i+1)+' '+N[i+1];l.append(c,t);$('bl').append(l);return c});
-const tick=()=>{const u=$('bu').value.trim().toLowerCase();boxes.forEach(c=>c.checked=has(u,c.value));$('bm').textContent=''};
+const tick=()=>{const u=$('bu').value.trim().toLowerCase();boxes.forEach(c=>c.checked=!!badges[u]?.includes(c.value));$('bm').textContent=''};
 let sig='';
 async function pull(){const r=await db.from('user_badges').select('name,badge');if(r.error)return r.error;
  const o={};r.data.forEach(x=>(o[x.name]??=[]).push(x.badge));badges=o;const k=JSON.stringify(o);
@@ -2283,5 +2286,22 @@ pull();setInterval(()=>{if(!document.hidden)pull()},30000);
 })();
 </script>
 <style>html #dm .dmm.mine,html #dm #dmf button{background:#ff3355!important;color:#fff!important}</style>
+<script>
+(()=>{
+const db=window.sb;if(!db)return;
+const line=el('p','mut');line.dir='ltr';$('vstat').after(line);
+const show=()=>{const n=xp[me]||0,t=TIERS.find(t=>n<t[1]);line.textContent='Level '+(Math.floor(Math.sqrt(n/10))+1)+' · '+n+' XP'+(t?' · '+(t[1]-n)+' XP to '+t[2]:' · Max tier')};
+const old=profile;profile=()=>{old();show()};
+let sig='';
+async function pull(){const r=await db.rpc('yt_points');if(r.error)return;
+ const o=Object.fromEntries(r.data.map(x=>[x.name,Number(x.points)])),k=JSON.stringify(o);if(k===sig)return;sig=k;xp=o;render();if(!$('prof').hidden&&me)profile()}
+setTimeout(pull,1000);setInterval(()=>{if(!document.hidden)pull()},30000);
+const f=document.querySelector('.sheet form');if(!f)return;
+const inp=f.querySelector('input[type=text]'),row=el('div');row.hidden=true;row.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px 10px';
+['😀','😂','😍','🥰','😎','😭','😡','🤔','👍','👏','🙏','🔥','🎉','❤️','💎','🎮'].forEach(x=>{const b=el('button','',x);b.type='button';b.style.fontSize='1.5rem';b.onclick=()=>{inp.value+=x};row.append(b)});
+const t=el('button','','😊');t.type='button';t.setAttribute('aria-label','Emoji');t.style.fontSize='1.4rem';t.onclick=()=>row.hidden=!row.hidden;
+inp.before(t);f.before(row);f.addEventListener('submit',()=>row.hidden=true);
+})();
+</script>
 </body>
 </html>
