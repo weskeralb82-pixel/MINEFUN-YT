@@ -528,7 +528,7 @@ new MutationObserver(l=>l.forEach(m=>m.type=='characterData'?fix(m.target):m.add
 })();
 
 /* ===== إظهار كلمة السر + زر Enter ===== */
-(()=>{const l=el('label','','إظهار كلمة السر '),c=el('input');c.type='checkbox';c.onchange=()=>$('pw').type=c.checked?'text':'password';l.append(c);$('pw').after(l);
+(()=>{const l=el('label','','Show password '),c=el('input');c.type='checkbox';c.onchange=()=>$('pw').type=c.checked?'text':'password';l.append(c);$('pw').after(l);
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('in').click()}})();
 
 /* ===== الحسابات والفيديوهات على السيرفر ===== */
@@ -544,10 +544,10 @@ async function session(u){
 }
 sign=async isNew=>{
   const u=$('un').value.trim().toLowerCase(),p=$('pw').value;
-  if(!/^[a-z0-9_]{3,20}$/.test(u)||p.length<6)return err('اسم المستخدم: 3 إلى 20 (أحرف إنجليزية وأرقام و _)، وكلمة السر 6 على الأقل.');
+  if(!/^[a-z0-9_]{3,20}$/.test(u)||p.length<6)return err((document.documentElement.lang==='ar'?'اسم المستخدم: 3 إلى 20 (أحرف إنجليزية وأرقام و _)، وكلمة السر 6 على الأقل.':'Username: 3 to 20 letters, numbers or _. Password: at least 6.'));
   const c={email:u+'@users.minefunyt.app',password:p};
   const {data,error}=await(isNew?sb.auth.signUp(c):sb.auth.signInWithPassword(c));
-  if(error||!data.session)return err((isNew?'تعذّر إنشاء الحساب. قد يكون الاسم مستعملًا.':'اسم المستخدم أو كلمة السر خطأ.')+(error?' ('+error.message+')':' (عطّل Confirm email)'));
+  if(error||!data.session)return err((isNew?(document.documentElement.lang==='ar'?'تعذّر إنشاء الحساب. قد يكون الاسم مستعملًا.':'Could not create the account. The name may be taken.'):(document.documentElement.lang==='ar'?'اسم المستخدم أو كلمة السر خطأ.':'Wrong username or password.'))+(error?' ('+error.message+')':(document.documentElement.lang==='ar'?' (عطّل Confirm email)':' (turn off Confirm email)')));
   $('pw').value='';$('auth').close();await session(data.user);
 };
 const out=$('acc').onclick;$('acc').onclick=async()=>{if(me){await sb.auth.signOut();await session(null)}else out()};
@@ -565,12 +565,12 @@ $('pub').onclick=async e=>{
   const path=uid+'/'+v.id;
   let r=await sb.storage.from('videos').upload(path,v.blob,{contentType:v.blob.type});
   if(!r.error)r=await sb.from('videos').insert({id:v.id,title:v.t,by_name:me,owner:uid,short:v.short,edit:v.edit||null,img:v.img||null,path});
-  alert(r.error?'بقي الفيديو على جهازك فقط. فشل الرفع: '+r.error.message:'تم رفع الفيديو للجميع.');
+  alert(r.error?(document.documentElement.lang==='ar'?'بقي الفيديو على جهازك فقط. فشل الرفع: ':'The video stayed on your device only. Upload failed: ')+r.error.message:(document.documentElement.lang==='ar'?'تم رفع الفيديو للجميع.':'Video uploaded for everyone.'));
 };
 const del=$('del').onclick;
 $('del').onclick=async e=>{
   const v=cur,sure=armed;
-  if(sure&&v.url){const r=await sb.from('videos').delete().eq('id',v.id).select();if(r.error||!r.data.length)return alert('تعذّر الحذف.');await sb.storage.from('videos').remove([v.path])}
+  if(sure&&v.url){const r=await sb.from('videos').delete().eq('id',v.id).select();if(r.error||!r.data.length)return alert((document.documentElement.lang==='ar'?'تعذّر الحذف.':'Could not delete.'));await sb.storage.from('videos').remove([v.path])}
   del(e);
 };
 await session((await sb.auth.getSession()).data.session?.user);
@@ -790,8 +790,8 @@ strip.id='strip';tabs.id='etabs';a.type=z.type='range';$('pbox').after(strip,a,z
 const rows={trim:[$('es').closest('label'),$('ee').closest('label')],filter:[$('ef').closest('label')],text:[$('ec')],speed:[],sound:[$('em').closest('label')]};
 const pick=(box,id,list)=>{const x=el('select');x.id=id;list.forEach(([v,t])=>{const o=el('option','',t);o.value=v;x.append(o)});box.push(x);return x};
 const rate=pick(rows.speed,'erate',[1,.5,.75,1.25,1.5,2].map(r=>[r,r+'×']));
-const col=pick(rows.text,'etc',[['#ffffff','أبيض'],['#ffe14d','أصفر'],['#ff3355','أحمر'],['#4de1ff','سماوي']]);
-const at=pick(rows.text,'etp',[['12%','فوق'],['45%','بالنص'],['76%','تحت']]);
+const col=pick(rows.text,'etc',[['#ffffff',(document.documentElement.lang==='ar'?'أبيض':'White')],['#ffe14d',(document.documentElement.lang==='ar'?'أصفر':'Yellow')],['#ff3355',(document.documentElement.lang==='ar'?'أحمر':'Red')],['#4de1ff',(document.documentElement.lang==='ar'?'سماوي':'Cyan')]]);
+const at=pick(rows.text,'etp',[['12%',(document.documentElement.lang==='ar'?'فوق':'Top')],['45%',(document.documentElement.lang==='ar'?'بالنص':'Middle')],['76%',(document.documentElement.lang==='ar'?'تحت':'Bottom')]]);
 const fc=el('div','chips');[...$('ef').options].forEach(o=>mk(fc,'',()=>{$('ef').value=o.value;look()}).dataset.v=o.value);rows.filter=[fc];$('ef').closest('label').hidden=true;
 const N={trim:['قص','Trim'],filter:['فلاتر','Filters'],text:['نص','Text'],speed:['سرعة','Speed'],sound:['صوت','Sound']};
 for(const k in rows){const d=el('div');d.append(...rows[k]);ed.append(d);pane[k]=d}ed.append(tabs);
