@@ -2267,19 +2267,22 @@ new MutationObserver(l=>l.forEach(m=>m.type==='characterData'?fix(m.target):m.ad
 
 const open=document.createElement('button');open.type='button';open.textContent='🛡 Badges';$('set').append(open);
 const boxes=BK.slice(1).map((k,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=k;const t=el('span');t.innerHTML=icon(i+1)+' '+N[i+1];l.append(c,t);$('bl').append(l);return c});
-const tick=()=>{const u=$('bu').value.trim().toLowerCase();boxes.forEach(c=>c.checked=!!badges[u]?.includes(c.value));$('bm').textContent=''};
+const isGiver=()=>!!me&&(me===MAIN||isMod(me)||has(me,'admin'));
+const may=k=>me===MAIN||!['admin','moderator'].includes(k);
+const tick=()=>{const u=$('bu').value.trim().toLowerCase();boxes.forEach(c=>c.parentElement.style.setProperty('display',may(c.value)?'flex':'none','important'));boxes.forEach(c=>c.checked=!!badges[u]?.includes(c.value));$('bm').textContent=''};
 let sig='';
 async function pull(){const r=await db.from('user_badges').select('name,badge');if(r.error)return r.error;
  const o={};r.data.forEach(x=>(o[x.name]??=[]).push(x.badge));badges=o;const k=JSON.stringify(o);
  if(k!==sig){sig=k;render();if(!$('watch').hidden&&cur)social();if(!$('prof').hidden&&me)profile()}}
-$('gear').addEventListener('click',()=>open.style.setProperty('display',me===MAIN?'flex':'none','important'));
-open.onclick=()=>{if(me!==MAIN)return;$('set').close();$('bdlg').showModal();tick()};
+$('gear').addEventListener('click',()=>open.style.setProperty('display',isGiver()?'flex':'none','important'));
+open.onclick=()=>{if(!isGiver())return;$('set').close();$('bdlg').showModal();tick()};
 $('bu').oninput=tick;$('bx').onclick=()=>$('bdlg').close();
-$('bs').onclick=async()=>{const u=$('bu').value.trim().toLowerCase();if(me!==MAIN||!/^[a-z0-9_]{3,20}$/.test(u))return $('bm').textContent='Enter a valid username';
+$('bs').onclick=async()=>{const u=$('bu').value.trim().toLowerCase();if(!isGiver()||!/^[a-z0-9_]{3,20}$/.test(u))return $('bm').textContent='Enter a valid username';
+ if(me!==MAIN&&u===MAIN)return $('bm').textContent='You cannot change the owner’s badges';
  const f=await db.from('profiles').select('name').eq('name',u),g=await db.from('yt_channels').select('name').eq('name',u);
  if(!f.data?.length&&!g.data?.length&&!videos.some(v=>v.by===u))return $('bm').textContent='Account not found';
- $('bs').disabled=true;const on=boxes.filter(c=>c.checked).map(c=>({name:u,badge:c.value})),off=boxes.filter(c=>!c.checked).map(c=>c.value);
- let e=null;if(on.length)e=(await db.from('user_badges').upsert(on)).error;
+ $('bs').disabled=true;const on=boxes.filter(c=>may(c.value)&&c.checked).map(c=>({name:u,badge:c.value})),off=boxes.filter(c=>may(c.value)&&!c.checked).map(c=>c.value);
+ let e=null;if(on.length)e=(await db.from('user_badges').upsert(on,{ignoreDuplicates:true})).error;
  if(!e&&off.length)e=(await db.from('user_badges').delete().eq('name',u).in('badge',off)).error;
  e||=await pull();$('bs').disabled=false;$('bm').textContent=e?'Not saved: '+e.message:'Saved ✓'};
 pull();setInterval(()=>{if(!document.hidden)pull()},30000);
