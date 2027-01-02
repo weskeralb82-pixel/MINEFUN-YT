@@ -220,7 +220,7 @@ dialog{border-radius:26px;box-shadow:0 30px 80px #000}
 </dialog>
 <dialog id="set">
 <h3 data-k="st">Settings</h3>
-<label>Language / اللغة<select id="lang"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="it">Italiano</option><option value="pt">Português</option></select></label>
+<label>Language<select id="lang"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="it">Italiano</option><option value="pt">Português</option></select></label>
 <label><span data-k="color">Accent color</span><input type="color" id="color"></label>
 <label><span data-k="bg">Background</span><select id="bg"><option value="#000000" data-k="black">Black</option><option value="#0b1022" data-k="navy">Navy</option><option value="#18181b" data-k="gray">Dark gray</option></select></label>
 <label><span data-k="size">Video card size</span><select id="size"><option value="200px" data-k="small">Small</option><option value="270px" data-k="medium">Medium</option><option value="380px" data-k="large">Large</option></select></label>
@@ -2291,6 +2291,7 @@ open.onclick=()=>{if(!isGiver())return;$('set').close();$('bdlg').showModal();ti
 $('bu').oninput=tick;$('bx').onclick=()=>$('bdlg').close();
 $('bs').onclick=async()=>{const u=$('bu').value.trim().toLowerCase();if(!isGiver()||!/^[a-z0-9_]{3,20}$/.test(u))return $('bm').textContent='Enter a valid username';
  if(me!==MAIN&&u===MAIN)return $('bm').textContent='You cannot change the owner’s badges';
+ if(me!==MAIN&&u===me)return $('bm').textContent='You cannot change your own badges';
  const f=await db.from('profiles').select('name').eq('name',u),g=await db.from('yt_channels').select('name').eq('name',u);
  if(!f.data?.length&&!g.data?.length&&!videos.some(v=>v.by===u))return $('bm').textContent='Account not found';
  $('bs').disabled=true;const on=boxes.filter(c=>may(c.value)&&c.checked).map(c=>({name:u,badge:c.value})),off=boxes.filter(c=>may(c.value)&&!c.checked).map(c=>c.value);
@@ -2337,5 +2338,6 @@ db.auth.onAuthStateChange(()=>setTimeout(pull,300));
 pull();setTimeout(pull,3000);setInterval(()=>{if(!document.hidden)pull()},15000);
 })();
 </script>
+<style>html #set .sw,html #set .row:has(>.sw),html #set label:has(>#color),html #set label:has(>#bg){display:none!important}</style>
 </body>
 </html>
